@@ -1,0 +1,17 @@
+{
+  "name": "yemenpro-game",
+  "version": "1.0.0",
+  "description": "اليمنpro - لعبة موبايل ويب عربية تراثية خفيفة وسريعة تعمل بدون إنترنت",
+  "private": true,
+  "scripts": {
+    "cap:add:android": "npx cap add android",
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

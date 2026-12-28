@@ -1,0 +1,3258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F1426" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="اليمنpro - لعبة موبايل ويب عربية تراثية سريعة تعمل بدون إنترنت، تجمع بين مغامرة رحلة القلعة وتحدي الأذكياء في التراث اليمني." />
+  <title>اليمنpro</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%230F1426'/%3E%3Cstop offset='1' stop-color='%23221C35'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23g)'/%3E%3Cpath d='M24 96V64a40 40 0 0 1 80 0v32z' fill='none' stroke='%23E5B552' stroke-width='6'/%3E%3Ccircle cx='64' cy='54' r='16' fill='%23B85A3A'/%3E%3Cpath d='M52 96V74a12 12 0 0 1 24 0v22' fill='%23248A6A'/%3E%3Ccircle cx='64' cy='54' r='7' fill='%23E5B552'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-top: #0F1426;
+      --bg-bot: #221C35;
+      --gold: #E5B552;
+      --gold-hi: #F7D788;
+      --gold-dim: rgba(229, 181, 82, 0.28);
+      --terra: #B85A3A;
+      --emerald: #248A6A;
+      --emerald-hi: #34B38A;
+      --ivory: #F5EFE6;
+      --muted: rgba(245, 239, 230, 0.72);
+      --surface: rgba(18, 22, 42, 0.82);
+      --surface-strong: rgba(15, 20, 38, 0.94);
+      --danger: #D9534F;
+      --radius: 18px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bot: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      background: #090C18;
+      color: var(--ivory);
+      font-family: 'Tajawal', 'Cairo', 'Segoe UI', 'Geeza Pro', 'Tahoma', system-ui, -apple-system, sans-serif;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Fullscreen Canvases */
+    #bgCanvas, #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #bgCanvas { z-index: 1; pointer-events: none; }
+    #gameCanvas { z-index: 5; touch-action: none; display: none; }
+
+    /* Screen Container */
+    .screen {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      flex-direction: column;
+      padding-top: calc(12px + var(--safe-top));
+      padding-bottom: calc(14px + var(--safe-bot));
+      padding-inline: 16px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    .screen.active { display: flex; animation: fadeIn 0.24s ease-out; }
+    .screen.has-nav { padding-bottom: calc(82px + var(--safe-bot)); }
+    .screen::-webkit-scrollbar { width: 0; height: 0; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Splash Screen */
+    #screen-splash {
+      z-index: 50;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      background: radial-gradient(circle at 50% 35%, #241D3B 0%, #0F1426 75%);
+      gap: 20px;
+    }
+    .splash-bar-wrap {
+      width: 220px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(245, 239, 230, 0.12);
+      border: 1px solid var(--gold-dim);
+      overflow: hidden;
+    }
+    .splash-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--terra), var(--gold), var(--gold-hi));
+      transition: width 0.08s linear;
+    }
+    .splash-sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    /* Ornate Brand Logo */
+    .brand-frame {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 4px auto 8px;
+      width: 248px;
+    }
+    .brand-frame svg {
+      width: 100%;
+      height: auto;
+      filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.55));
+    }
+    .brand-title {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--ivory);
+      text-shadow: 0 2px 12px rgba(229, 181, 82, 0.45);
+      letter-spacing: 0.4px;
+    }
+    .brand-title span { color: var(--gold); font-weight: 900; }
+
+    /* Top HUD Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--gold-dim);
+      backdrop-filter: blur(8px);
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+    .stat-pill .val { color: var(--gold-hi); font-variant-numeric: tabular-nums; }
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--gold-dim);
+      background: var(--surface);
+      color: var(--ivory);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      min-height: 50px;
+      border: none;
+      border-radius: 16px;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.14s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      padding: 12px 18px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; pointer-events: none; }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #F5D279 0%, #E5B552 48%, #C48A28 100%);
+      color: #16110B;
+      box-shadow: 0 8px 28px rgba(229, 181, 82, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      animation: goldPulse 2.8s ease-in-out infinite;
+    }
+    @keyframes goldPulse {
+      0%, 100% { box-shadow: 0 8px 26px rgba(229, 181, 82, 0.36), inset 0 1px 0 rgba(255,255,255,0.5); }
+      50% { box-shadow: 0 10px 36px rgba(229, 181, 82, 0.62), inset 0 1px 0 rgba(255,255,255,0.7); }
+    }
+    .btn-emerald {
+      background: linear-gradient(135deg, #2FA882 0%, #248A6A 100%);
+      color: var(--ivory);
+      box-shadow: 0 6px 20px rgba(36, 138, 106, 0.36);
+    }
+    .btn-terra {
+      background: linear-gradient(135deg, #CE6C4A 0%, #B85A3A 100%);
+      color: var(--ivory);
+      box-shadow: 0 6px 20px rgba(184, 90, 58, 0.35);
+    }
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--ivory);
+      border: 1px solid var(--gold-dim);
+      backdrop-filter: blur(8px);
+    }
+    .btn-sm { min-height: 40px; padding: 8px 14px; font-size: 0.9rem; border-radius: 12px; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--gold-dim);
+      border-radius: var(--radius);
+      padding: 15px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+    .card-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .feature-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 15px 14px;
+      border-radius: var(--radius);
+      background: linear-gradient(160deg, rgba(28, 30, 56, 0.9) 0%, rgba(15, 20, 38, 0.92) 100%);
+      border: 1px solid var(--gold-dim);
+      cursor: pointer;
+      text-align: right;
+      color: var(--ivory);
+      font-family: inherit;
+      transition: transform 0.14s ease, border-color 0.2s ease;
+    }
+    .feature-card:active { transform: scale(0.97); }
+    .feature-card .fc-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(229, 181, 82, 0.14);
+      border: 1px solid rgba(229, 181, 82, 0.32);
+    }
+    .feature-card.emerald-accent .fc-icon {
+      background: rgba(36, 138, 106, 0.18);
+      border-color: rgba(36, 138, 106, 0.42);
+    }
+    .feature-card h3 { font-size: 1rem; font-weight: 800; }
+    .feature-card p { font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+    .badge-dot {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--emerald);
+      color: var(--ivory);
+    }
+    .badge-dot.gold { background: var(--gold); color: #16110B; }
+
+    /* Home Hero Area */
+    .home-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hero-showcase {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 6px 0 4px;
+    }
+    .home-tagline {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .env-strip {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .env-chip {
+      font-size: 0.74rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 20, 38, 0.65);
+      border: 1px solid rgba(229, 181, 82, 0.25);
+      color: var(--ivory);
+    }
+
+    /* Bottom Navigation */
+    #bottom-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 10px calc(10px + var(--safe-bot));
+      background: rgba(12, 16, 32, 0.94);
+      border-top: 1px solid var(--gold-dim);
+      backdrop-filter: blur(14px);
+    }
+    #bottom-nav.visible { display: grid; }
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 4px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+    .nav-item.active {
+      color: var(--gold);
+      background: rgba(229, 181, 82, 0.12);
+    }
+    .nav-item svg { width: 22px; height: 22px; }
+
+    /* Sub-screen Header */
+    .sub-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+    .sub-header h2 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--gold-hi);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Mode Cards */
+    .mode-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+    .mode-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .mode-badge {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: rgba(229, 181, 82, 0.14);
+      border: 1px solid var(--gold-dim);
+    }
+    .mode-card h3 { font-size: 1.12rem; font-weight: 800; margin-bottom: 3px; }
+    .mode-card p { font-size: 0.84rem; color: var(--muted); line-height: 1.5; }
+    .mode-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mode-tag {
+      font-size: 0.72rem;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: rgba(245, 239, 230, 0.08);
+      color: var(--ivory);
+    }
+
+    /* Runner HUD */
+    #screen-runner {
+      pointer-events: none;
+      padding: calc(10px + var(--safe-top)) 14px 14px;
+      justify-content: space-between;
+    }
+    .runner-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .runner-metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .runner-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hud-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      background: rgba(15, 20, 38, 0.74);
+      border: 1px solid var(--gold-dim);
+      font-weight: 800;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      backdrop-filter: blur(6px);
+    }
+    .hud-chip.combo {
+      background: linear-gradient(135deg, rgba(184, 90, 58, 0.92), rgba(229, 181, 82, 0.92));
+      color: #16110B;
+      border-color: var(--gold-hi);
+      display: none;
+    }
+    .hud-chip.combo.show { display: inline-flex; animation: popIn 0.2s ease; }
+    @keyframes popIn {
+      0% { transform: scale(0.75); }
+      70% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .runner-actions {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .powerups-hud {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 4px;
+    }
+    .pu-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: rgba(15, 20, 38, 0.84);
+      border: 1px solid var(--emerald-hi);
+      color: var(--ivory);
+    }
+    .pu-pill.active { display: inline-flex; }
+    .pu-pill.magnet { border-color: var(--gold); color: var(--gold-hi); }
+    .env-banner {
+      align-self: center;
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: rgba(15, 20, 38, 0.84);
+      border: 1px solid var(--gold);
+      color: var(--gold-hi);
+      font-size: 0.9rem;
+      font-weight: 800;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .env-banner.show { opacity: 1; transform: translateY(0); }
+    .runner-hint {
+      align-self: center;
+      font-size: 0.82rem;
+      color: rgba(245, 239, 230, 0.82);
+      background: rgba(15, 20, 38, 0.6);
+      padding: 5px 14px;
+      border-radius: 999px;
+      transition: opacity 0.4s ease;
+    }
+
+    /* Quiz Screen */
+    .quiz-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .timer-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(245, 239, 230, 0.12);
+      border: 1px solid var(--gold-dim);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--emerald), var(--gold));
+      transition: background 0.25s ease;
+    }
+    .timer-fill.low { background: linear-gradient(90deg, var(--danger), var(--terra)); }
+    .quiz-qcard {
+      padding: 18px 16px;
+      min-height: 126px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      margin-bottom: 14px;
+      background: linear-gradient(160deg, rgba(28, 30, 58, 0.92), rgba(15, 20, 38, 0.94));
+    }
+    .quiz-cat {
+      font-size: 0.76rem;
+      color: var(--gold);
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .quiz-qtext {
+      font-size: 1.14rem;
+      font-weight: 800;
+      line-height: 1.6;
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .opt-btn {
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 15px;
+      border-radius: 14px;
+      border: 1px solid var(--gold-dim);
+      background: var(--surface);
+      color: var(--ivory);
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      text-align: right;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease, opacity 0.2s ease;
+    }
+    .opt-btn:active { transform: scale(0.98); }
+    .opt-idx {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: rgba(229, 181, 82, 0.16);
+      color: var(--gold-hi);
+      display: grid;
+      place-items: center;
+      font-size: 0.84rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .opt-btn.correct {
+      background: rgba(36, 138, 106, 0.35);
+      border-color: var(--emerald-hi);
+      box-shadow: 0 0 18px rgba(36, 138, 106, 0.35);
+    }
+    .opt-btn.wrong {
+      background: rgba(184, 90, 58, 0.38);
+      border-color: var(--danger);
+    }
+    .opt-btn.eliminated { opacity: 0.24; pointer-events: none; text-decoration: line-through; }
+
+    .lifelines {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: auto;
+    }
+    .life-btn {
+      padding: 10px 6px;
+      border-radius: 13px;
+      border: 1px solid var(--gold-dim);
+      background: var(--surface);
+      color: var(--ivory);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+    .life-btn:active { transform: scale(0.95); }
+    .life-btn.used { opacity: 0.32; pointer-events: none; }
+
+    /* Shop & Achievements */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      background: rgba(12, 16, 32, 0.65);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--gold-dim);
+    }
+    .tab-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--gold), #C89232);
+      color: #16110B;
+    }
+    .shop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+    }
+    .shop-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      padding: 14px 10px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--gold-dim);
+    }
+    .shop-item.equipped {
+      border-color: var(--emerald-hi);
+      box-shadow: 0 0 18px rgba(36, 138, 106, 0.28);
+    }
+    .shop-preview {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: rgba(15, 20, 38, 0.72);
+      border: 1px solid rgba(229, 181, 82, 0.2);
+    }
+    .shop-item h4 { font-size: 0.92rem; font-weight: 800; }
+    .shop-item p { font-size: 0.74rem; color: var(--muted); min-height: 28px; }
+
+    .ach-list { display: flex; flex-direction: column; gap: 10px; }
+    .ach-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--gold-dim);
+    }
+    .ach-item.done { border-color: var(--gold); background: rgba(229, 181, 82, 0.11); }
+    .ach-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      background: rgba(15, 20, 38, 0.8);
+      border: 1px solid var(--gold-dim);
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+    .ach-body { flex: 1; min-width: 0; }
+    .ach-body h4 { font-size: 0.95rem; font-weight: 800; }
+    .ach-body p { font-size: 0.76rem; color: var(--muted); margin: 2px 0 6px; }
+    .prog-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(245, 239, 230, 0.12);
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--emerald), var(--gold));
+    }
+    .ach-reward {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--gold-hi);
+      white-space: nowrap;
+    }
+
+    /* Settings */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--gold-dim);
+      margin-bottom: 10px;
+    }
+    .setting-row h4 { font-size: 0.96rem; font-weight: 800; }
+    .setting-row p { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    .switch {
+      position: relative;
+      width: 52px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(245, 239, 230, 0.18);
+      border: 1px solid var(--gold-dim);
+      cursor: pointer;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+    .switch.on { background: var(--emerald); border-color: var(--emerald-hi); }
+    .switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--ivory);
+      transition: transform 0.2s ease;
+    }
+    .switch.on::after { transform: translateX(-24px); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(8, 10, 22, 0.76);
+      backdrop-filter: blur(8px);
+    }
+    .modal-backdrop.open { display: flex; animation: fadeIn 0.18s ease; }
+    .modal-box {
+      width: 100%;
+      max-width: 380px;
+      max-height: 84dvh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 20px 18px;
+      background: linear-gradient(170deg, #1A1F3C 0%, #0F1426 100%);
+      border: 1px solid var(--gold);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.7);
+      text-align: center;
+    }
+    .modal-box h3 {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--gold-hi);
+      margin-bottom: 6px;
+    }
+    .modal-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; }
+    .score-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0 16px;
+    }
+    .score-box {
+      padding: 12px 10px;
+      border-radius: 14px;
+      background: rgba(245, 239, 230, 0.06);
+      border: 1px solid var(--gold-dim);
+    }
+    .score-box .lbl { font-size: 0.76rem; color: var(--muted); }
+    .score-box .num { font-size: 1.35rem; font-weight: 900; color: var(--gold-hi); margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .record-badge {
+      display: none;
+      margin: 0 auto 10px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--gold), var(--terra));
+      color: #16110B;
+      font-size: 0.82rem;
+      font-weight: 900;
+      width: fit-content;
+    }
+    .record-badge.show { display: inline-block; }
+
+    /* Leaderboard List */
+    .lb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0 16px;
+      text-align: right;
+    }
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(245, 239, 230, 0.06);
+      border: 1px solid rgba(229, 181, 82, 0.18);
+      font-size: 0.86rem;
+    }
+    .lb-rank {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      background: rgba(229, 181, 82, 0.18);
+      color: var(--gold-hi);
+      margin-left: 8px;
+      flex-shrink: 0;
+    }
+    .lb-left { display: flex; align-items: center; }
+
+    /* Toast */
+    #toast {
+      position: absolute;
+      top: calc(14px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -180%);
+      opacity: 0;
+      z-index: 60;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(229, 181, 82, 0.96), rgba(184, 90, 58, 0.96));
+      color: #16110B;
+      font-size: 0.86rem;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      pointer-events: none;
+    }
+    #toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="bgCanvas" aria-hidden="true"></canvas>
+    <canvas id="gameCanvas" aria-label="ساحة اللعب"></canvas>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <!-- SPLASH SCREEN -->
+    <section id="screen-splash" class="screen active">
+      <div class="brand-frame">
+        <svg viewBox="0 0 280 156" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="goldGrad1" x1="0" y1="0" x2="280" y2="156" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#F7D788"/>
+              <stop offset="50%" stop-color="#E5B552"/>
+              <stop offset="100%" stop-color="#B87E28"/>
+            </linearGradient>
+            <linearGradient id="archBg1" x1="140" y1="12" x2="140" y2="148" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#231D3D"/>
+              <stop offset="100%" stop-color="#0F1426"/>
+            </linearGradient>
+          </defs>
+          <!-- Outer Qamariya Arch Frame -->
+          <path d="M24 142 V88 C24 38 72 14 140 14 C208 14 256 38 256 88 V142 Z" fill="url(#archBg1)" stroke="url(#goldGrad1)" stroke-width="4"/>
+          <path d="M34 134 V89 C34 46 78 24 140 24 C202 24 246 46 246 89 V134 Z" stroke="#E5B552" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <!-- Stained Glass Qamariya Petals -->
+          <path d="M140 26 L154 44 L140 56 L126 44 Z" fill="#248A6A" opacity="0.88"/>
+          <path d="M98 34 L118 46 L110 60 L88 52 Z" fill="#B85A3A" opacity="0.85"/>
+          <path d="M182 34 L192 52 L170 60 L162 46 Z" fill="#B85A3A" opacity="0.85"/>
+          <circle cx="140" cy="41" r="4.5" fill="#F7D788"/>
+          <!-- Ornamental Side Stars -->
+          <path d="M52 104 L56 97 L60 104 L56 111 Z" fill="#E5B552" opacity="0.75"/>
+          <path d="M220 104 L224 97 L228 104 L224 111 Z" fill="#E5B552" opacity="0.75"/>
+          <!-- Title inside ornate frame -->
+          <text x="140" y="109" text-anchor="middle" fill="#F5EFE6" font-size="38" font-weight="900" font-family="Tajawal, Cairo, Segoe UI, sans-serif">اليمن<tspan fill="#E5B552">pro</tspan></text>
+          <path d="M68 124 H212" stroke="url(#goldGrad1)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="140" cy="124" r="3.5" fill="#F7D788"/>
+        </svg>
+      </div>
+      <div class="splash-bar-wrap"><div id="splash-bar" class="splash-bar"></div></div>
+      <div class="splash-sub">تراث اليمن في مغامرة ذكية وسريعة</div>
+    </section>
+
+    <!-- HOME SCREEN -->
+    <section id="screen-home" class="screen has-nav">
+      <div class="top-bar">
+        <div class="stat-pill" title="رصيد حبوب البن الذهبية">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="12" rx="7" ry="9.5" transform="rotate(-24 12 12)" fill="#E5B552" stroke="#8F5E16" stroke-width="1.5"/><path d="M9.5 4.8 C12.5 9.5 11.2 14.5 14.2 19.2" stroke="#5A3908" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="val" id="home-beans">0</span>
+        </div>
+        <div class="stat-pill" title="أعلى نتيجة">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#E5B552"><path d="M12 2l2.9 6.1 6.7.8-4.9 4.6 1.3 6.6L12 16.9 6 20.1l1.3-6.6-4.9-4.6 6.7-.8z"/></svg>
+          <span class="val" id="home-best">0</span>
+        </div>
+        <button class="icon-btn" id="btn-mute-home" aria-label="كتم أو تفعيل الصوت"></button>
+      </div>
+
+      <div class="home-main">
+        <div class="hero-showcase">
+          <div class="brand-frame" style="width: 226px;">
+            <svg viewBox="0 0 280 156" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="goldGrad2" x1="0" y1="0" x2="280" y2="156" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#F7D788"/>
+                  <stop offset="50%" stop-color="#E5B552"/>
+                  <stop offset="100%" stop-color="#B87E28"/>
+                </linearGradient>
+                <linearGradient id="archBg2" x1="140" y1="12" x2="140" y2="148" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="rgba(35,29,61,0.92)"/>
+                  <stop offset="100%" stop-color="rgba(15,20,38,0.94)"/>
+                </linearGradient>
+              </defs>
+              <path d="M24 142 V88 C24 38 72 14 140 14 C208 14 256 38 256 88 V142 Z" fill="url(#archBg2)" stroke="url(#goldGrad2)" stroke-width="4"/>
+              <path d="M35 133 V89 C35 46 79 25 140 25 C201 25 245 46 245 89 V133 Z" stroke="#E5B552" stroke-opacity="0.42" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <path d="M140 27 L154 44 L140 56 L126 44 Z" fill="#248A6A" opacity="0.9"/>
+              <path d="M98 35 L118 46 L110 60 L88 52 Z" fill="#B85A3A" opacity="0.88"/>
+              <path d="M182 35 L192 52 L170 60 L162 46 Z" fill="#B85A3A" opacity="0.88"/>
+              <circle cx="140" cy="41" r="4.5" fill="#F7D788"/>
+              <text x="140" y="109" text-anchor="middle" fill="#F5EFE6" font-size="38" font-weight="900" font-family="Tajawal, Cairo, Segoe UI, sans-serif">اليمن<tspan fill="#E5B552">pro</tspan></text>
+              <path d="M68 124 H212" stroke="url(#goldGrad2)" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="140" cy="124" r="3.5" fill="#F7D788"/>
+            </svg>
+          </div>
+          <h1 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">اليمنpro</h1>
+          <div class="home-tagline">انطلق عبر صنعاء وشبام وسقطرى واختبر ذكاءك</div>
+          <div class="env-strip">
+            <span class="env-chip">صنعاء القديمة</span>
+            <span class="env-chip">شبام حضرموت</span>
+            <span class="env-chip">جزيرة سقطرى</span>
+          </div>
+        </div>
+
+        <div class="stack">
+          <button id="btn-play-now" class="btn btn-gold" style="min-height: 58px; font-size: 1.2rem;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            ابدأ اللعب
+          </button>
+
+          <div class="card-grid-2">
+            <button id="btn-open-modes" class="feature-card">
+              <div class="fc-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5B552" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4m-2-2v4m7-3h.01M18 13h.01"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>
+              </div>
+              <h3>أطوار اللعب</h3>
+              <p>رحلة القلعة وتحدي الأذكياء</p>
+            </button>
+
+            <button id="btn-open-daily" class="feature-card emerald-accent">
+              <span id="daily-status-pill" class="badge-dot">جديد</span>
+              <div class="fc-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#34B38A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4"/></svg>
+              </div>
+              <h3>التحدي اليومي</h3>
+              <p id="daily-card-sub">مهمة اليوم بمكافأة مضاعفة</p>
+            </button>
+          </div>
+
+          <button id="btn-open-leaderboard" class="btn btn-ghost">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E5B552" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>
+            لوحة الصدارة المحلية
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME MODES SCREEN -->
+    <section id="screen-modes" class="screen">
+      <div class="sub-header">
+        <h2>أطوار اللعب</h2>
+        <button class="icon-btn" id="btn-modes-back" aria-label="العودة للرئيسية">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+
+      <div class="card mode-card">
+        <div class="mode-top">
+          <div class="mode-badge">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#E5B552" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M10 21l2-5 3 2v4M7 13l3-4 4 1 3 3M5 17l3-2"/></svg>
+          </div>
+          <div>
+            <h3>رحلة القلعة — جري وقفز</h3>
+            <p>اركض عبر صنعاء وشبام وسقطرى، اجمع حبوب البن والعملات الأثرية، واستخدم الدرع والمغناطيس.</p>
+          </div>
+        </div>
+        <div class="mode-tags">
+          <span class="mode-tag">قفز مزدوج</span>
+          <span class="mode-tag">مضاعف Combo x3</span>
+          <span class="mode-tag">3 بيئات يمنية</span>
+        </div>
+        <button id="btn-start-runner" class="btn btn-gold">انطلق في الرحلة</button>
+      </div>
+
+      <div class="card mode-card">
+        <div class="mode-top">
+          <div class="mode-badge" style="background: rgba(36, 138, 106, 0.16); border-color: rgba(36, 138, 106, 0.45);">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#34B38A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 19h5M10 22h4M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2z"/></svg>
+          </div>
+          <div>
+            <h3>تحدي الأذكياء — مسابقات اليمنpro</h3>
+            <p>أكثر من 40 سؤالاً ثقافياً وتاريخياً وجغرافياً عن اليمن مع مؤقت 15 ثانية و3 وسائل مساعدة.</p>
+          </div>
+        </div>
+        <div class="mode-tags">
+          <span class="mode-tag">45 سؤالاً بدون إنترنت</span>
+          <span class="mode-tag">حذف إجابتين</span>
+          <span class="mode-tag">مكافأة السلسلة</span>
+        </div>
+        <button id="btn-start-quiz" class="btn btn-emerald">ابدأ المسابقة</button>
+      </div>
+    </section>
+
+    <!-- RUNNER HUD OVERLAY -->
+    <section id="screen-runner" class="screen">
+      <div>
+        <div class="runner-top">
+          <div class="runner-metrics">
+            <div class="runner-row">
+              <div class="hud-chip"><span>النقاط:</span> <span id="hud-score" style="color:var(--gold-hi)">0</span></div>
+              <div class="hud-chip">
+                <svg width="16" height="16" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="7" ry="9.5" transform="rotate(-24 12 12)" fill="#E5B552"/><path d="M9.5 5 C12.5 9.5 11.2 14.5 14.2 19" stroke="#5A3908" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <span id="hud-beans" style="color:var(--gold-hi)">0</span>
+              </div>
+            </div>
+            <div class="runner-row">
+              <div id="hud-combo" class="hud-chip combo">Combo x2</div>
+            </div>
+          </div>
+          <div class="runner-actions">
+            <button class="icon-btn" id="btn-runner-pause" aria-label="إيقاف مؤقت">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="powerups-hud">
+          <div id="pu-magnet" class="pu-pill magnet">🧲 مغناطيس <span id="pu-magnet-t">8ث</span></div>
+          <div id="pu-shield" class="pu-pill">🛡️ درع الحماية نشط</div>
+        </div>
+      </div>
+
+      <div id="env-banner" class="env-banner">صنعاء القديمة</div>
+      <div id="runner-hint" class="runner-hint">المس الشاشة للقفز • لمستان للقفز المزدوج</div>
+    </section>
+
+    <!-- QUIZ SCREEN -->
+    <section id="screen-quiz" class="screen">
+      <div class="sub-header" style="margin-bottom: 8px;">
+        <h2>تحدي الأذكياء</h2>
+        <div style="display:flex; gap:8px;">
+          <div class="stat-pill" style="padding:5px 10px; font-size:0.84rem;">
+            🔥 <span id="quiz-streak" class="val">0</span>
+          </div>
+          <button class="icon-btn" id="btn-quiz-exit" aria-label="خروج من المسابقة">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="quiz-meta">
+        <span class="stat-pill" style="padding:5px 11px; font-size:0.84rem;">السؤال <span id="quiz-num" class="val">1/10</span></span>
+        <span class="stat-pill" style="padding:5px 11px; font-size:0.84rem;">⏱️ <span id="quiz-timer-txt" class="val">15ث</span></span>
+        <span class="stat-pill" style="padding:5px 11px; font-size:0.84rem;">النقاط <span id="quiz-score" class="val">0</span></span>
+      </div>
+
+      <div class="timer-track"><div id="quiz-timer-bar" class="timer-fill"></div></div>
+
+      <div class="card quiz-qcard">
+        <div id="quiz-cat" class="quiz-cat">تاريخ اليمن</div>
+        <div id="quiz-qtext" class="quiz-qtext">...</div>
+      </div>
+
+      <div id="quiz-options" class="quiz-options"></div>
+
+      <div class="lifelines">
+        <button id="life-5050" class="life-btn"><span>✂️</span>حذف إجابتين</button>
+        <button id="life-skip" class="life-btn"><span>⏭️</span>تخطي السؤال</button>
+        <button id="life-time" class="life-btn"><span>⏳</span>تمديد +10ث</button>
+      </div>
+    </section>
+
+    <!-- SHOP SCREEN -->
+    <section id="screen-shop" class="screen has-nav">
+      <div class="sub-header">
+        <h2>المتجر التراثي</h2>
+        <div class="stat-pill">
+          <svg width="18" height="18" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="7" ry="9.5" transform="rotate(-24 12 12)" fill="#E5B552"/><path d="M9.5 5 C12.5 9.5 11.2 14.5 14.2 19" stroke="#5A3908" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span id="shop-beans" class="val">0</span>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-skins">مظاهر البطل</button>
+        <button class="tab-btn" id="tab-themes">ثيمات الخلفية</button>
+      </div>
+      <div id="shop-grid" class="shop-grid"></div>
+    </section>
+
+    <!-- ACHIEVEMENTS SCREEN -->
+    <section id="screen-achievements" class="screen has-nav">
+      <div class="sub-header">
+        <h2>الإنجازات</h2>
+        <div class="stat-pill"><span id="ach-count" class="val">0/8</span></div>
+      </div>
+      <div id="ach-list" class="ach-list"></div>
+    </section>
+
+    <!-- SETTINGS SCREEN -->
+    <section id="screen-settings" class="screen has-nav">
+      <div class="sub-header">
+        <h2>الإعدادات</h2>
+      </div>
+      <div class="setting-row">
+        <div>
+          <h4>المؤثرات الصوتية</h4>
+          <p>أصوات القفز وجمع البن والمسابقات (Web Audio)</p>
+        </div>
+        <button id="toggle-sound" class="switch on" role="switch" aria-checked="true" aria-label="تفعيل الصوت"></button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <h4>الاهتزاز اللمسي</h4>
+          <p>اهتزاز خفيف عند الاصطدام والفوز على الجوال</p>
+        </div>
+        <button id="toggle-vibrate" class="switch on" role="switch" aria-checked="true" aria-label="تفعيل الاهتزاز"></button>
+      </div>
+      <div class="card" style="margin-top:6px; margin-bottom:12px;">
+        <h4 style="color:var(--gold-hi); margin-bottom:6px;">عن لعبة اليمنpro</h4>
+        <p style="font-size:0.84rem; color:var(--muted); line-height:1.65;">
+          إصدار 1.0.0 — لعبة موبايل ويب عربية خفيفة جداً وسريعة (60 FPS) مستوحاة من التراث اليمني العريق، تعمل بالكامل دون إنترنت مع حفظ تلقائي لبياناتك محلياً.
+        </p>
+        <div style="margin-top:10px; font-size:0.8rem; color:var(--ivory);">
+          سلسلة الدخول اليومي: <strong id="set-streak" style="color:var(--gold-hi)">1 يوم</strong> • الجولات الملعوبة: <strong id="set-games" style="color:var(--gold-hi)">0</strong>
+        </div>
+      </div>
+      <button id="btn-reset-data" class="btn btn-terra btn-sm">إعادة ضبط جميع البيانات</button>
+    </section>
+
+    <!-- BOTTOM NAVIGATION -->
+    <nav id="bottom-nav" class="visible" aria-label="التنقل الرئيسي">
+      <button class="nav-item active" data-target="screen-home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        الرئيسية
+      </button>
+      <button class="nav-item" data-target="screen-shop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
+        المتجر
+      </button>
+      <button class="nav-item" data-target="screen-achievements">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.9L17 22l-5-3-5 3 1.5-8.1"/></svg>
+        الإنجازات
+      </button>
+      <button class="nav-item" data-target="screen-settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        الإعدادات
+      </button>
+    </nav>
+
+    <!-- MODAL: DAILY CHALLENGE -->
+    <div id="modal-daily" class="modal-backdrop">
+      <div class="modal-box">
+        <h3>التحدي اليومي</h3>
+        <p id="daily-date-lbl" class="modal-sub">يتجدد تلقائياً كل يوم بمكافأة مضاعفة</p>
+        <div class="card" style="text-align:right; margin-bottom:14px;">
+          <h4 id="daily-title" style="font-size:1.05rem; margin-bottom:6px;">...</h4>
+          <p id="daily-desc" style="font-size:0.84rem; color:var(--muted); margin-bottom:10px;">...</p>
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:5px;">
+            <span>التقدم الحالي</span>
+            <strong id="daily-prog-txt" style="color:var(--gold-hi)">0 / 0</strong>
+          </div>
+          <div class="prog-track"><div id="daily-prog-bar" class="prog-fill" style="width:0%"></div></div>
+          <div style="margin-top:10px; font-size:0.84rem; color:var(--gold-hi); font-weight:800;">
+            🎁 المكافأة المضاعفة: <span id="daily-reward-val">120</span> حبة بن
+          </div>
+        </div>
+        <div class="stack">
+          <button id="btn-daily-action" class="btn btn-gold">ابدأ التحدي الآن</button>
+          <button id="btn-daily-close" class="btn btn-ghost btn-sm">إغلاق</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: LEADERBOARD -->
+    <div id="modal-leaderboard" class="modal-backdrop">
+      <div class="modal-box">
+        <h3>لوحة الصدارة المحلية</h3>
+        <p class="modal-sub">أفضل 10 جولات مسجلة على جهازك</p>
+        <div id="lb-list" class="lb-list"></div>
+        <button id="btn-lb-close" class="btn btn-ghost btn-sm">إغلاق</button>
+      </div>
+    </div>
+
+    <!-- MODAL: PAUSE -->
+    <div id="modal-pause" class="modal-backdrop">
+      <div class="modal-box">
+        <h3>إيقاف مؤقت</h3>
+        <p class="modal-sub">خذ نفساً عميقاً ثم واصل رحلتك</p>
+        <div class="stack">
+          <button id="btn-pause-resume" class="btn btn-gold">استئناف اللعب</button>
+          <button id="btn-pause-restart" class="btn btn-emerald">إعادة الجولة</button>
+          <button id="btn-pause-sound" class="btn btn-ghost">الصوت: مفعل</button>
+          <button id="btn-pause-home" class="btn btn-terra">القائمة الرئيسية</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: GAME OVER -->
+    <div id="modal-gameover" class="modal-backdrop">
+      <div class="modal-box">
+        <div id="go-record" class="record-badge">🏆 رقم قياسي جديد!</div>
+        <h3 id="go-title">نهاية الجولة</h3>
+        <p id="go-sub" class="modal-sub">أداء رائع يا بطل اليمنpro!</p>
+        <div class="score-grid">
+          <div class="score-box"><div class="lbl">نتيجة الجولة</div><div id="go-score" class="num">0</div></div>
+          <div class="score-box"><div class="lbl">أعلى رقم قياسي</div><div id="go-best" class="num">0</div></div>
+          <div class="score-box"><div class="lbl">حبوب البن المكتسبة</div><div id="go-beans" class="num">+0</div></div>
+          <div class="score-box"><div class="lbl" id="go-extra-lbl">أعلى مضاعف</div><div id="go-extra-val" class="num">x1</div></div>
+        </div>
+        <div class="stack">
+          <button id="btn-go-replay" class="btn btn-gold">إعادة اللعب فوراً</button>
+          <button id="btn-go-home" class="btn btn-ghost">العودة للرئيسية</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =====================================================================
+       1. DATA DEFINITIONS (SKINS, THEMES, ACHIEVEMENTS, 45 YEMEN QUESTIONS)
+    ===================================================================== */
+    const STORAGE_KEY = 'yemenpro_save_v1';
+
+    const SKINS = [
+      {
+        id: 'sanaa', name: 'فارس صنعاء', desc: 'الثوب الصنعاني والعمامة الذهبية', price: 0,
+        robe: '#F5EFE6', vest: '#B85A3A', turban: '#E5B552', sash: '#248A6A', skin: '#E0AC7E', trail: '#E5B552'
+      },
+      {
+        id: 'hadramout', name: 'رحّالة حضرموت', desc: 'رداء الصحراء النيلي والوشاح الرملي', price: 120,
+        robe: '#2B3A67', vest: '#D9A05B', turban: '#F5EFE6', sash: '#B85A3A', skin: '#D79E6E', trail: '#F5C469'
+      },
+      {
+        id: 'socotra', name: 'حارس سقطرى', desc: 'عباءة الساحل الزمردية وقلادة دم الأخوين', price: 250,
+        robe: '#1D6B57', vest: '#0F2E36', turban: '#34B38A', sash: '#C94A38', skin: '#DC9F72', trail: '#34B38A'
+      },
+      {
+        id: 'saba', name: 'سلطان سبأ', desc: 'حُلّة مأرب الملكية المطرزة بالذهب', price: 450,
+        robe: '#5E1E2B', vest: '#E5B552', turban: '#F7D788', sash: '#248A6A', skin: '#DFA678', trail: '#FFE08A'
+      }
+    ];
+
+    const THEMES = [
+      {
+        id: 'sanaa_night', name: 'صنعاء ليل', desc: 'سماء ليلية نيلية ونجوم متلألئة', price: 0,
+        top: '#0F1426', mid: '#181832', bot: '#221C35', moon: '#F7E3A3', ground: '#1A1326', accent: '#E5B552', isNight: true
+      },
+      {
+        id: 'shibam_sunset', name: 'شبام غروب', desc: 'أفق طيني دافئ عند غروب حضرموت', price: 180,
+        top: '#1B1124', mid: '#4E222E', bot: '#A84E36', moon: '#FFD07A', ground: '#2A1418', accent: '#F2B857', isNight: false
+      },
+      {
+        id: 'socotra_dawn', name: 'سقطرى فجر', desc: 'فجر زمردي صافٍ فوق سواحل سقطرى', price: 300,
+        top: '#091E26', mid: '#124047', bot: '#247E68', moon: '#E8FFF6', ground: '#0C2526', accent: '#6CE0B8', isNight: false
+      }
+    ];
+
+    const ACHIEVEMENTS = [
+      { id: 'score100', icon: '🏃', title: 'أول 100 نقطة', desc: 'حقق 100 نقطة في جولة واحدة من رحلة القلعة', target: 100, reward: 30, get: s => s.bestScore },
+      { id: 'coffee_king', icon: '☕', title: 'ملك البن', desc: 'اجمع 200 حبة بن ذهبية إجمالاً', target: 200, reward: 60, get: s => s.totalBeans },
+      { id: 'encyclopedia', icon: '📚', title: 'موسوعة اليمن', desc: 'أجب عن 20 سؤالاً صحيحاً في تحدي الأذكياء', target: 20, reward: 80, get: s => s.stats.totalCorrect },
+      { id: 'hot_streak', icon: '🔥', title: 'سلسلة مشتعلة', desc: 'حقق 5 إجابات صحيحة متتالية في المسابقة', target: 5, reward: 50, get: s => s.stats.maxQuizStreak },
+      { id: 'castle_legend', icon: '🏰', title: 'أسطورة القلعة', desc: 'حقق 1000 نقطة في جولة واحدة', target: 1000, reward: 120, get: s => s.bestScore },
+      { id: 'week_streak', icon: '🌙', title: '7 أيام متتالية', desc: 'افتح اللعبة 7 أيام متتالية', target: 7, reward: 150, get: s => s.loginStreak.count },
+      { id: 'collector', icon: '🎨', title: 'جامع التراث', desc: 'افتح مظهراً أو ثيماً جديداً من المتجر', target: 1, reward: 40, get: s => (s.unlockedSkins.length - 1) + (s.unlockedThemes.length - 1) },
+      { id: 'daily_hero', icon: '⭐', title: 'بطل اليوم', desc: 'أكمل التحدي اليومي بنجاح', target: 1, reward: 50, get: s => s.stats.dailiesDone }
+    ];
+
+    const DAILY_POOL = [
+      { type: 'beans', target: 80, title: 'حصاد البن الذهبي', desc: 'اجمع 80 حبة بن في رحلة القلعة اليوم', reward: 120, mode: 'runner' },
+      { type: 'quiz_streak', target: 5, title: 'نبوغ يمني', desc: 'أجب عن 5 أسئلة متتالية صحيحة في تحدي الأذكياء', reward: 140, mode: 'quiz' },
+      { type: 'runner_score', target: 350, title: 'عدّاء القلاع', desc: 'حقق 350 نقطة في جولة واحدة من رحلة القلعة', reward: 130, mode: 'runner' },
+      { type: 'quiz_correct', target: 7, title: 'باحث في التراث', desc: 'أجب عن 7 أسئلة صحيحة في تحدي الأذكياء اليوم', reward: 120, mode: 'quiz' },
+      { type: 'powerups', target: 3, title: 'قوة الأبطال', desc: 'التقط 3 عناصر مساعدة (درع أو مغناطيس) في رحلة القلعة', reward: 110, mode: 'runner' }
+    ];
+
+    const QUESTIONS = [
+      { cat: 'تاريخ اليمن', q: 'ما اسم المملكة اليمنية القديمة التي اشتهرت ببناء سد مأرب؟', opts: ['مملكة سبأ', 'مملكة قتبان', 'مملكة أوسان', 'مملكة معين'], ans: 0 },
+      { cat: 'تاريخ اليمن', q: 'من هي الملكة اليمنية التي حكمت في عهد الدولة الصليحية ولقبت بالسيدة الحرة؟', opts: ['أروى بنت أحمد الصليحي', 'أسماء بنت شهاب', 'بلقيس السبئية', 'شمس بنت ذي يزن'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'في أي وادٍ يقع قصر دار الحجر الشهير؟', opts: ['وادي ظهر', 'وادي دوعن', 'وادي بناء', 'وادي حضرموت'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'بماذا تُلقّب مدينة شبام حضرموت التاريخية عالمياً؟', opts: ['مانهاتن الصحراء', 'لؤلؤة البحر الأحمر', 'مدينة الألف قبة', 'بوابة الشرق'], ans: 0 },
+      { cat: 'جغرافيا اليمن', q: 'ما هي أعلى قمة جبلية في اليمن والجزيرة العربية؟', opts: ['جبل النبي شعيب', 'جبل صبر', 'جبل اللوز', 'جبل شمسان'], ans: 0 },
+      { cat: 'جغرافيا اليمن', q: 'ما اسم الشجرة النادرة التي تنفرد بها جزيرة سقطرى وتأخذ شكل المظلة؟', opts: ['دم الأخوين', 'اللبان الحضرمي', 'السدر الدوعني', 'الأثل اليماني'], ans: 0 },
+      { cat: 'تراث وثقافة', q: 'ما اسم النوافذ النصف دائرية المزخرفة بالزجاج الملون في عمارة صنعاء؟', opts: ['القمرية', 'المشربية', 'الروشنة', 'الشاقوص'], ans: 0 },
+      { cat: 'تراث وثقافة', q: 'إلى أي ميناء يمني تاريخي يعود اسم قهوة «الموكا» العالمية؟', opts: ['المخا', 'الحديدة', 'المكلا', 'الشحر'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'أين تقع الصهاريج التاريخية المنحوتة في الصخر لتجميع مياه الأمطار؟', opts: ['عدن', 'تعز', 'إب', 'ذمار'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'في أي مدينة يمنية تطل قلعة القاهرة التاريخية على جبل صبر؟', opts: ['تعز', 'صنعاء', 'البيضاء', 'حجة'], ans: 0 },
+      { cat: 'تاريخ اليمن', q: 'ما اسم المدينة التاريخية التي اشتهرت بجامعة الأشاعرة وبأول علم الجبر والرياضيات في اليمن؟', opts: ['زبيد', 'جبلة', 'ثلا', 'كوكبان'], ans: 0 },
+      { cat: 'جغرافيا اليمن', q: 'ما اسم المضيق الاستراتيجي الذي يربط البحر الأحمر بخليج عدن؟', opts: ['باب المندب', 'مضيق هرمز', 'مضيق تيران', 'مضيق سقطرى'], ans: 0 },
+      { cat: 'تراث وثقافة', q: 'أي وادٍ في حضرموت يشتهر بإنتاج أجود أنواع عسل السدر عالمياً؟', opts: ['وادي دوعن', 'وادي سهام', 'وادي رماع', 'وادي سردد'], ans: 0 },
+      { cat: 'جغرافيا اليمن', q: 'ما هي المحافظة اليمنية التي تُعرف بلقب «اللواء الأخضر» لكثرة أمطارها وخضرتها؟', opts: ['إب', 'المحويت', 'عمران', 'الضالع'], ans: 0 },
+      { cat: 'تراث وثقافة', q: 'ما اسم الرقصة الشعبية اليمنية التراثية المصحوبة بالطبول والمزامير؟', opts: ['البرع', 'العرضة', 'الدبكة', 'الليوة'], ans: 0 },
+      { cat: 'تاريخ اليمن', q: 'ما هي عاصمة الدولة الرسولية التي ازدهرت فيها العلوم والعمارة؟', opts: ['تعز وزبيد', 'صعدة ومأرب', 'عتق والغيضة', 'ميدي ولحج'], ans: 0 },
+      { cat: 'تراث وثقافة', q: 'ما اسم الحجر الكريم الذي تشتهر به اليمن منذ القدم؟', opts: ['العقيق اليماني', 'الزمرد المصري', 'اللازورد', 'الماس الأزرق'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'ما اسم الجامع التاريخي الذي بُني في عهد النبي ﷺ بمدينة صنعاء القديمة؟', opts: ['الجامع الكبير بصنعاء', 'جامع الجند', 'جامع الأشرفية', 'جامع المحضار'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'أين تقع مئذنة المحضار الشهيرة المبنية من الطين بارتفاع يفوق 45 متراً؟', opts: ['تريم', 'سيئون', 'الشحر', 'غيل باوزير'], ans: 0 },
+      { cat: 'تاريخ اليمن', q: 'بماذا عُرفت اليمن في كتابات المؤرخين الإغريق والرومان القدماء؟', opts: ['العربية السعيدة', 'أرض النهرين', 'بلاد الأرز', 'أرض الذهب'], ans: 0 },
+      { cat: 'تاريخ اليمن', q: 'ما اسم الخط العربي الجنوبي القديم الذي كُتبت به نقوش سبأ وحمير؟', opts: ['خط المسند', 'الخط الكوفي', 'الخط النبطي', 'خط الثلث'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'ما اسم القصر التاريخي الأبيض الضخم الذي يتوسط مدينة سيئون؟', opts: ['قصر الكثيري', 'قصر غمدان', 'قصر صالة', 'قصر البشائر'], ans: 0 },
+      { cat: 'تاريخ اليمن', q: 'ما اسم القصر الأسطوري القديم بصنعاء الذي قيل إنه أول ناطحة سحاب في التاريخ؟', opts: ['قصر غمدان', 'قصر سلحين', 'قصر ريدان', 'قصر بينون'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'في أي محافظة يقع «عرش بلقيس» ومعبد أوام التاريخي؟', opts: ['مأرب', 'الجوف', 'شبوة', 'أبين'], ans: 0 },
+      { cat: 'جغرافيا اليمن', q: 'كم يبلغ عدد محافظات الجمهورية اليمنية تقريباً؟', opts: ['22 محافظة', '14 محافظة', '30 محافظة', '12 محافظة'], ans: 0 },
+      { cat: 'جغرافيا اليمن', q: 'ما هي أكبر محافظة يمنية من حيث المساحة الجغرافية؟', opts: ['حضرموت', 'المهرة', 'الجوف', 'شبوة'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'ما اسم الجامع التاريخي في تعز الذي أسسه الصحابي معاذ بن جبل رضي الله عنه؟', opts: ['جامع الجند', 'جامع المظفر', 'جامع الهادي', 'جامع أروى'], ans: 0 },
+      { cat: 'تراث وثقافة', q: 'ما هو الطبق اليمني الشعبي الذي يُقدّم ساخناً داخل إناء حجري يسمى «المقلى» أو «الحرضة»؟', opts: ['السلتة والفحسة', 'المندي البارد', 'الكبسة', 'الهريس'], ans: 0 },
+      { cat: 'جغرافيا اليمن', q: 'ما اسم السهل الساحلي الممتد على طول البحر الأحمر غرب اليمن؟', opts: ['سهل تهامة', 'سهل البقاع', 'سهل عسير', 'سهل ظفار'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'أي مدينة يمنية مبنية على قمة جبل حصين وتشتهر بسورها الحجري وأسواقها القديمة؟', opts: ['ثلا', 'الحديدة', 'عدن', 'المكلا'], ans: 0 },
+      { cat: 'جغرافيا اليمن', q: 'في أي بحر تقع جزيرة سقطرى اليمنية؟', opts: ['بحر العرب والمحيط الهندي', 'البحر المتوسط', 'الخليج العربي', 'بحر قزوين'], ans: 0 },
+      { cat: 'تاريخ اليمن', q: 'ما اسم العاصمة التاريخية لمملكة حمير؟', opts: ['ظفار يريم', 'تمنع', 'قرناو', 'شبوة القديمة'], ans: 0 },
+      { cat: 'تاريخ اليمن', q: 'أي مملكة يمنية قديمة كانت عاصمتها «قرناو» في محافظة الجوف؟', opts: ['مملكة معين', 'مملكة حمير', 'مملكة حضرموت', 'مملكة أوسان'], ans: 0 },
+      { cat: 'تراث وثقافة', q: 'ما اسم القهوة اليمنية التقليدية المحضّرة من قشور البن والزنجبيل والهيل؟', opts: ['القشر', 'التركي', 'الإسبريسو', 'المقطّر'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'أين تقع محمية «حوف» ذات الغابات الموسمية الخضراء في شرق اليمن؟', opts: ['المهرة', 'البيضاء', 'ذمار', 'ريمة'], ans: 0 },
+      { cat: 'جغرافيا اليمن', q: 'ما اسم الميناء الطبيعي الرئيسي في محافظة حضرموت؟', opts: ['ميناء المكلا', 'ميناء المخا', 'ميناء الصليف', 'ميناء ميدي'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'ما اسم الجسر الحجري الشهير المعلق بين جبلين في محافظة عمران؟', opts: ['جسر شهارة', 'جسر كوكبان', 'جسر حراز', 'جسر يافع'], ans: 0 },
+      { cat: 'تراث وثقافة', q: 'ما اسم الطبق الرمضاني اليمني الشهير المصنوع من اللحوح واللبن والشتني؟', opts: ['الشفوت', 'العصيدة', 'المعصوب', 'بنت الصحن'], ans: 0 },
+      { cat: 'تراث وثقافة', q: 'ما اسم الحلوى اليمنية المورّقة بالطبقات الرقيقة والعسل وحبة البركة؟', opts: ['بنت الصحن', 'الكنافة', 'البقلاوة', 'القطايف'], ans: 0 },
+      { cat: 'تاريخ اليمن', q: 'ما اسم المدينة التي اتخذتها الملكة أروى الصليحي عاصمة لها في محافظة إب؟', opts: ['جبلة', 'يريم', 'القاعدة', 'العدين'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'كم عدد المدن اليمنية المسجلة على قائمة التراث العالمي لليونسكو مع جزيرة سقطرى ومعالم سبأ؟', opts: ['5 مواقع عالمية', 'موقع واحد فقط', 'موقعان فقط', '12 موقعاً'], ans: 0 },
+      { cat: 'جغرافيا اليمن', q: 'أي جزيرة يمنية تقع في مدخل مضيق باب المندب؟', opts: ['جزيرة ميون', 'جزيرة كمران', 'جزيرة حنيش', 'جزيرة عبد الكوري'], ans: 0 },
+      { cat: 'تراث وثقافة', q: 'ما اسم المنطقة الجبلية في غرب صنعاء المشهورة بمدرجاتها الزراعية وأجود أنواع البن؟', opts: ['حراز', 'مأرب', 'عتق', 'بيحان'], ans: 0 },
+      { cat: 'معالم يمنية', q: 'ما اسم السوق التاريخي الأشهر داخل مدينة صنعاء القديمة؟', opts: ['سوق الملح', 'سوق واقف', 'سوق الحميدية', 'سوق عكاظ'], ans: 0 },
+      { cat: 'تاريخ اليمن', q: 'ما اسم القائد اليمني التاريخي الذي حرر اليمن من الاحتلال الحبشي في القرن السادس الميلادي؟', opts: ['سيف بن ذي يزن', 'شمر يهرعش', 'كرب إيل وتر', 'أسعد الكامل'], ans: 0 }
+    ];
+
+    /* =====================================================================
+       2. STATE & PERSISTENCE (localStorage)
+    ===================================================================== */
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function dayHash(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+      return h;
+    }
+
+    function defaultState() {
+      const t = todayKey();
+      return {
+        beans: 0,
+        totalBeans: 0,
+        bestScore: 0,
+        bestQuizScore: 0,
+        leaderboard: [],
+        unlockedSkins: ['sanaa'],
+        equippedSkin: 'sanaa',
+        unlockedThemes: ['sanaa_night'],
+        equippedTheme: 'sanaa_night',
+        achievements: {},
+        daily: { date: t, progress: 0, claimed: false },
+        loginStreak: { lastDate: t, count: 1 },
+        stats: { totalCorrect: 0, maxQuizStreak: 0, gamesPlayed: 0, dailiesDone: 0 },
+        settings: { sound: true, vibrate: true }
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const def = defaultState();
+        return {
+          ...def,
+          ...parsed,
+          daily: { ...def.daily, ...(parsed.daily || {}) },
+          loginStreak: { ...def.loginStreak, ...(parsed.loginStreak || {}) },
+          stats: { ...def.stats, ...(parsed.stats || {}) },
+          settings: { ...def.settings, ...(parsed.settings || {}) }
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function syncDateTracking() {
+      const t = todayKey();
+      if (state.daily.date !== t) {
+        state.daily = { date: t, progress: 0, claimed: false };
+      }
+      if (state.loginStreak.lastDate !== t) {
+        const prev = new Date(state.loginStreak.lastDate + 'T00:00:00');
+        const now = new Date(t + 'T00:00:00');
+        const diffDays = Math.round((now - prev) / 86400000);
+        state.loginStreak.count = diffDays === 1 ? state.loginStreak.count + 1 : 1;
+        state.loginStreak.lastDate = t;
+      }
+      saveState();
+    }
+
+    function getTodayDaily() {
+      const idx = dayHash(todayKey()) % DAILY_POOL.length;
+      return DAILY_POOL[idx];
+    }
+
+    function getTheme() {
+      return THEMES.find(t => t.id === state.equippedTheme) || THEMES[0];
+    }
+
+    function getSkin() {
+      return SKINS.find(s => s.id === state.equippedSkin) || SKINS[0];
+    }
+
+    /* =====================================================================
+       3. WEB AUDIO API PROCEDURAL SOUND ENGINE & HAPTICS
+    ===================================================================== */
+    const AudioFX = (() => {
+      let ctx = null;
+      function ensure() {
+        if (!state.settings.sound) return null;
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+        }
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+      function tone(freq, dur, type = 'sine', vol = 0.14, slideTo = null, delay = 0) {
+        const c = ensure();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+      return {
+        unlock() { ensure(); },
+        click() { tone(520, 0.055, 'triangle', 0.09, 640); },
+        jump() { tone(270, 0.13, 'triangle', 0.14, 560); },
+        doubleJump() { tone(440, 0.09, 'sine', 0.13, 740); tone(620, 0.12, 'triangle', 0.12, 920, 0.05); },
+        bean(combo = 1) {
+          const base = 660 + Math.min(combo, 6) * 55;
+          tone(base, 0.09, 'sine', 0.12, base * 1.28);
+          tone(base * 1.5, 0.1, 'triangle', 0.08, null, 0.035);
+        },
+        powerup() {
+          [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.11, 'sine', 0.11, null, i * 0.055));
+        },
+        shieldHit() { tone(420, 0.22, 'sawtooth', 0.1, 180); tone(680, 0.18, 'sine', 0.1, 320, 0.04); },
+        hit() { tone(165, 0.28, 'sawtooth', 0.16, 52); tone(110, 0.24, 'square', 0.08, 42, 0.03); },
+        correct() {
+          tone(523, 0.1, 'triangle', 0.13);
+          tone(659, 0.11, 'triangle', 0.13, null, 0.08);
+          tone(784, 0.18, 'sine', 0.15, null, 0.16);
+        },
+        wrong() {
+          tone(260, 0.14, 'sawtooth', 0.11, 210);
+          tone(190, 0.22, 'sawtooth', 0.11, 130, 0.12);
+        },
+        win() {
+          [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.16, 'triangle', 0.13, null, i * 0.075));
+        }
+      };
+    })();
+
+    function vibrate(pattern) {
+      if (state.settings.vibrate && navigator.vibrate) {
+        try { navigator.vibrate(pattern); } catch {}
+      }
+    }
+
+    /* =====================================================================
+       4. SHARED PARALLAX LANDSCAPE RENDERER (SANA'A / SHIBAM / SOCOTRA)
+    ===================================================================== */
+    const ENV_NAMES = ['صنعاء القديمة', 'شبام حضرموت', 'جزيرة سقطرى'];
+
+    function drawSkyAndStars(ctx, w, h, theme, t) {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, theme.top);
+      grad.addColorStop(0.58, theme.mid);
+      grad.addColorStop(1, theme.bot);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Twinkling stars
+      ctx.save();
+      for (let i = 0; i < 42; i++) {
+        const sx = ((i * 73.7) % 1) * w;
+        const sy = ((i * 37.3) % 0.56) * h;
+        const r = (i % 3 === 0) ? 1.8 : 1.1;
+        const a = (theme.isNight ? 0.45 : 0.22) + Math.sin(t * 2.1 + i * 1.7) * 0.35;
+        ctx.fillStyle = `rgba(247, 232, 185, ${Math.max(0.08, a)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Glowing Crescent Moon / Celestial body
+      const mx = w * 0.22;
+      const my = h * 0.17;
+      const halo = ctx.createRadialGradient(mx, my, 8, mx, my, 62);
+      halo.addColorStop(0, 'rgba(247, 224, 150, 0.28)');
+      halo.addColorStop(1, 'rgba(247, 224, 150, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(mx, my, 62, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = theme.moon;
+      ctx.beginPath();
+      ctx.arc(mx, my, 20, 0, Math.PI * 2);
+      ctx.fill();
+      if (theme.isNight) {
+        ctx.fillStyle = theme.top;
+        ctx.beginPath();
+        ctx.arc(mx - 7, my - 5, 17, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawDistantMountains(ctx, w, groundY, offset, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      const step = 130;
+      const start = -(offset % step) - step;
+      for (let x = start, i = Math.floor(offset / step); x < w + step * 2; x += step, i++) {
+        const peak = 52 + ((Math.abs(i * 47) % 5) * 14);
+        ctx.lineTo(x + step * 0.5, groundY - peak);
+        ctx.lineTo(x + step, groundY - 12);
+      }
+      ctx.lineTo(w + step, groundY);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawSanaaLayer(ctx, w, groundY, offset) {
+      const span = 260;
+      const start = -(offset % span) - span;
+      for (let bx = start; bx < w + span; bx += span) {
+        // Tower house 1
+        drawSanaaTower(ctx, bx + 12, groundY, 54, 118, '#281E38', '#3B283C');
+        // Minaret
+        ctx.fillStyle = '#231A33';
+        ctx.fillRect(bx + 82, groundY - 134, 22, 134);
+        ctx.fillStyle = '#F5EFE6';
+        ctx.beginPath();
+        ctx.arc(bx + 93, groundY - 134, 12, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#E5B552';
+        ctx.fillRect(bx + 92, groundY - 152, 2, 10);
+        // Tower house 2
+        drawSanaaTower(ctx, bx + 118, groundY, 64, 142, '#2D2036', '#462C38');
+        // Tower house 3
+        drawSanaaTower(ctx, bx + 194, groundY, 52, 104, '#241B34', '#39263A');
+      }
+    }
+
+    function drawSanaaTower(ctx, x, groundY, bw, bh, baseCol, topCol) {
+      ctx.fillStyle = baseCol;
+      ctx.fillRect(x, groundY - bh, bw, bh);
+      ctx.fillStyle = topCol;
+      ctx.fillRect(x, groundY - bh, bw, bh * 0.55);
+      // White gypsum horizontal trim (حزام جصي)
+      ctx.fillStyle = 'rgba(245, 239, 230, 0.72)';
+      ctx.fillRect(x, groundY - bh + 5, bw, 3);
+      ctx.fillRect(x, groundY - bh * 0.52, bw, 2.5);
+      // Crenellations on roof
+      for (let cx = x + 3; cx < x + bw - 4; cx += 10) {
+        ctx.fillRect(cx, groundY - bh - 5, 5, 5);
+      }
+      // Glowing Qamariya arched windows
+      const cols = bw > 56 ? 3 : 2;
+      const gap = bw / (cols + 1);
+      for (let row = 0; row < 3; row++) {
+        const wy = groundY - bh + 22 + row * 28;
+        if (wy > groundY - 18) continue;
+        for (let c = 1; c <= cols; c++) {
+          const wx = x + gap * c;
+          ctx.fillStyle = (row === 0) ? '#E5B552' : ((row + c) % 2 === 0 ? '#F2B857' : '#248A6A');
+          ctx.beginPath();
+          ctx.arc(wx, wy, 5, Math.PI, 0);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(245, 239, 230, 0.55)';
+          ctx.fillRect(wx - 4.5, wy + 1, 9, 7);
+        }
+      }
+    }
+
+    function drawShibamLayer(ctx, w, groundY, offset) {
+      const span = 270;
+      const start = -(offset % span) - span;
+      for (let bx = start; bx < w + span; bx += span) {
+        // Mud skyscrapers (شبام حضرموت)
+        const towers = [
+          { dx: 10, bw: 44, bh: 150 },
+          { dx: 58, bw: 48, bh: 175 },
+          { dx: 110, bw: 42, bh: 138 },
+          { dx: 162, bw: 50, bh: 164 },
+          { dx: 218, bw: 40, bh: 126 }
+        ];
+        for (const tw of towers) {
+          const x = bx + tw.dx;
+          // Tapered mud-brick body
+          ctx.fillStyle = '#4B2E2A';
+          ctx.beginPath();
+          ctx.moveTo(x, groundY);
+          ctx.lineTo(x + 4, groundY - tw.bh);
+          ctx.lineTo(x + tw.bw - 4, groundY - tw.bh);
+          ctx.lineTo(x + tw.bw, groundY);
+          ctx.closePath();
+          ctx.fill();
+          // Whitewashed lime upper stories
+          ctx.fillStyle = 'rgba(245, 239, 230, 0.78)';
+          ctx.beginPath();
+          ctx.moveTo(x + 3, groundY - tw.bh + 28);
+          ctx.lineTo(x + 4, groundY - tw.bh);
+          ctx.lineTo(x + tw.bw - 4, groundY - tw.bh);
+          ctx.lineTo(x + tw.bw - 3, groundY - tw.bh + 28);
+          ctx.closePath();
+          ctx.fill();
+          // Narrow dark windows
+          for (let wy = groundY - tw.bh + 38; wy < groundY - 22; wy += 20) {
+            for (let wx = x + 10; wx < x + tw.bw - 10; wx += 11) {
+              ctx.fillStyle = (Math.floor(wx + wy) % 3 === 0) ? '#E5B552' : '#1A1118';
+              ctx.fillRect(wx, wy, 4.5, 8);
+            }
+          }
+        }
+        // Date palm silhouette between clusters
+        drawPalm(ctx, bx + 154, groundY, 44);
+      }
+    }
+
+    function drawPalm(ctx, x, groundY, h) {
+      ctx.strokeStyle = '#2B1B22';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x, groundY);
+      ctx.quadraticCurveTo(x - 6, groundY - h * 0.5, x + 2, groundY - h);
+      ctx.stroke();
+      ctx.fillStyle = '#1C4D42';
+      for (let a = -2.4; a <= 0.6; a += 0.6) {
+        ctx.beginPath();
+        ctx.ellipse(x + 2 + Math.cos(a) * 14, groundY - h + Math.sin(a) * 7, 13, 3.5, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawSocotraLayer(ctx, w, groundY, offset, t) {
+      // Sparkling Arabian Sea horizon band
+      const seaH = 34;
+      const seaGrad = ctx.createLinearGradient(0, groundY - seaH, 0, groundY);
+      seaGrad.addColorStop(0, '#13464E');
+      seaGrad.addColorStop(1, '#0B2330');
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, groundY - seaH, w, seaH);
+
+      // Gentle wave glints
+      ctx.strokeStyle = 'rgba(229, 181, 82, 0.32)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 10; i++) {
+        const wx = ((i * 68 - offset * 0.8) % (w + 60) + w + 60) % (w + 60) - 30;
+        const wy = groundY - 10 - (i % 3) * 8 + Math.sin(t * 2 + i) * 1.5;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx + 22, wy);
+        ctx.stroke();
+      }
+
+      // Coastal limestone cliffs & iconic Dragon's Blood trees (شجر دم الأخوين)
+      const span = 240;
+      const start = -(offset % span) - span;
+      for (let bx = start; bx < w + span; bx += span) {
+        // Cliff mound
+        ctx.fillStyle = '#1E2A3A';
+        ctx.beginPath();
+        ctx.moveTo(bx, groundY);
+        ctx.quadraticCurveTo(bx + 65, groundY - 48, bx + 135, groundY);
+        ctx.fill();
+        drawDragonTree(ctx, bx + 58, groundY - 24, 1.0);
+        drawDragonTree(ctx, bx + 178, groundY - 2, 0.82);
+      }
+    }
+
+    function drawDragonTree(ctx, x, baseY, sc) {
+      ctx.save();
+      ctx.translate(x, baseY);
+      ctx.scale(sc, sc);
+      // Trunk
+      ctx.fillStyle = '#4B332C';
+      ctx.fillRect(-5, -52, 10, 52);
+      // Upward branching arms
+      ctx.strokeStyle = '#4B332C';
+      ctx.lineWidth = 3.2;
+      [[-24, -74], [-11, -78], [0, -80], [11, -78], [24, -74]].forEach(([tx, ty]) => {
+        ctx.beginPath();
+        ctx.moveTo(0, -48);
+        ctx.quadraticCurveTo(tx * 0.45, -62, tx, ty);
+        ctx.stroke();
+      });
+      // Iconic dense umbrella canopy
+      ctx.fillStyle = '#1C6E58';
+      ctx.beginPath();
+      ctx.ellipse(0, -78, 36, 13, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#248A6A';
+      ctx.beginPath();
+      ctx.ellipse(0, -80, 31, 9, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /* =====================================================================
+       5. AMBIENT MENU BACKGROUND CANVAS (PAUSED DURING RUNNER)
+    ===================================================================== */
+    const bgCanvas = document.getElementById('bgCanvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    let bgRaf = null;
+    let bgRunning = false;
+    let bgOffset = 0;
+
+    function resizeCanvas(canvas, ctx) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w: rect.width, h: rect.height };
+    }
+
+    let bgSize = resizeCanvas(bgCanvas, bgCtx);
+
+    function startBgLoop() {
+      if (bgRunning) return;
+      bgRunning = true;
+      let last = performance.now();
+      function frame(now) {
+        if (!bgRunning) return;
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+        bgOffset += dt * 18;
+        const { w, h } = bgSize;
+        const theme = getTheme();
+        const groundY = h - 78;
+        drawSkyAndStars(bgCtx, w, h, theme, now / 1000);
+        drawDistantMountains(bgCtx, w, groundY, bgOffset * 0.35, 'rgba(18, 22, 44, 0.65)');
+        const envIdx = Math.floor((bgOffset / 340) % 3);
+        if (envIdx === 0) drawSanaaLayer(bgCtx, w, groundY, bgOffset);
+        else if (envIdx === 1) drawShibamLayer(bgCtx, w, groundY, bgOffset);
+        else drawSocotraLayer(bgCtx, w, groundY, bgOffset, now / 1000);
+        bgCtx.fillStyle = theme.ground;
+        bgCtx.fillRect(0, groundY, w, h - groundY);
+        bgRaf = requestAnimationFrame(frame);
+      }
+      bgRaf = requestAnimationFrame(frame);
+    }
+
+    function stopBgLoop() {
+      bgRunning = false;
+      if (bgRaf) cancelAnimationFrame(bgRaf);
+      bgRaf = null;
+    }
+
+    /* =====================================================================
+       6. RUNNER GAME ENGINE (رحلة القلعة - 60 FPS DELTA TIME)
+    ===================================================================== */
+    const gameCanvas = document.getElementById('gameCanvas');
+    const gCtx = gameCanvas.getContext('2d');
+
+    const Runner = {
+      active: false,
+      paused: false,
+      raf: null,
+      lastTime: 0,
+      w: 360,
+      h: 640,
+      groundY: 510,
+      speed: 265,
+      dist: 0,
+      score: 0,
+      beans: 0,
+      comboCount: 0,
+      comboMult: 1,
+      maxCombo: 1,
+      comboTimer: 0,
+      envIndex: 0,
+      shake: 0,
+      powerupsGot: 0,
+      player: null,
+      obstacles: [],
+      items: [],
+      particles: [],
+      floats: [],
+      spawnObsT: 1.1,
+      spawnItemT: 0.7,
+      hintTimer: 3.5,
+
+      start() {
+        stopBgLoop();
+        gameCanvas.style.display = 'block';
+        const sz = resizeCanvas(gameCanvas, gCtx);
+        this.w = sz.w;
+        this.h = sz.h;
+        this.groundY = Math.floor(this.h * 0.79);
+        this.active = true;
+        this.paused = false;
+        this.speed = 265;
+        this.dist = 0;
+        this.score = 0;
+        this.beans = 0;
+        this.comboCount = 0;
+        this.comboMult = 1;
+        this.maxCombo = 1;
+        this.comboTimer = 0;
+        this.envIndex = 0;
+        this.shake = 0;
+        this.powerupsGot = 0;
+        this.obstacles = [];
+        this.items = [];
+        this.particles = [];
+        this.floats = [];
+        this.spawnObsT = 1.15;
+        this.spawnItemT = 0.65;
+        this.hintTimer = 3.8;
+
+        this.player = {
+          x: Math.min(92, this.w * 0.22),
+          y: this.groundY,
+          vy: 0,
+          w: 34,
+          h: 52,
+          jumps: 0,
+          runPhase: 0,
+          shield: false,
+          magnetT: 0,
+          invulnT: 0
+        };
+
+        document.getElementById('hud-score').textContent = '0';
+        document.getElementById('hud-beans').textContent = '0';
+        document.getElementById('hud-combo').classList.remove('show');
+        document.getElementById('pu-magnet').classList.remove('active');
+        document.getElementById('pu-shield').classList.remove('active');
+        document.getElementById('runner-hint').style.opacity = '1';
+        this.showEnvBanner(ENV_NAMES[0]);
+
+        showScreen('screen-runner');
+        this.lastTime = performance.now();
+        this.loop(this.lastTime);
+      },
+
+      stop() {
+        this.active = false;
+        this.paused = false;
+        if (this.raf) cancelAnimationFrame(this.raf);
+        this.raf = null;
+        gameCanvas.style.display = 'none';
+        startBgLoop();
+      },
+
+      pause() {
+        if (!this.active || this.paused) return;
+        this.paused = true;
+        AudioFX.click();
+        updatePauseSoundBtn();
+        openModal('modal-pause');
+      },
+
+      resume() {
+        if (!this.active || !this.paused) return;
+        this.paused = false;
+        closeModal('modal-pause');
+        this.lastTime = performance.now();
+        this.loop(this.lastTime);
+      },
+
+      jump() {
+        if (!this.active || this.paused) return;
+        const p = this.player;
+        if (p.jumps === 0) {
+          p.vy = -740;
+          p.jumps = 1;
+          AudioFX.jump();
+          this.burst(p.x, this.groundY, '#E5B552', 7);
+        } else if (p.jumps === 1) {
+          p.vy = -660;
+          p.jumps = 2;
+          AudioFX.doubleJump();
+          this.burst(p.x, p.y - 10, '#F7D788', 11);
+        }
+      },
+
+      showEnvBanner(name) {
+        const el = document.getElementById('env-banner');
+        el.textContent = name;
+        el.classList.add('show');
+        clearTimeout(this._envT);
+        this._envT = setTimeout(() => el.classList.remove('show'), 2200);
+      },
+
+      burst(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 170;
+          this.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 45,
+            r: 2 + Math.random() * 3,
+            life: 0.35 + Math.random() * 0.25,
+            maxLife: 0.6,
+            color
+          });
+        }
+      },
+
+      addFloat(x, y, text, color = '#F7D788') {
+        this.floats.push({ x, y, text, color, life: 0.75 });
+      },
+
+      spawnObstacle() {
+        const allowAir = this.score > 70 && Math.random() < 0.32;
+        if (allowAir) {
+          const kind = Math.random() < 0.55 ? 'falcon' : 'lantern';
+          const flyH = Math.random() < 0.5 ? 74 : 112;
+          this.obstacles.push({
+            kind,
+            x: this.w + 46,
+            y: this.groundY - flyH,
+            w: 36,
+            h: 26,
+            phase: Math.random() * 6
+          });
+        } else {
+          const kinds = ['jars', 'pillar', 'cactus'];
+          const kind = kinds[Math.floor(Math.random() * kinds.length)];
+          const oh = kind === 'pillar' ? 54 : (kind === 'cactus' ? 44 : 38);
+          const ow = kind === 'jars' ? 38 : 28;
+          this.obstacles.push({
+            kind,
+            x: this.w + 40,
+            y: this.groundY - oh,
+            w: ow,
+            h: oh,
+            phase: 0
+          });
+        }
+      },
+
+      spawnItems() {
+        const roll = Math.random();
+        if (roll < 0.11 && !this.player.shield) {
+          this.items.push({ kind: 'shield', x: this.w + 40, y: this.groundY - 96, r: 16 });
+        } else if (roll < 0.22 && this.player.magnetT <= 0) {
+          this.items.push({ kind: 'magnet', x: this.w + 40, y: this.groundY - 102, r: 16 });
+        } else if (roll < 0.36) {
+          this.items.push({ kind: 'coin', x: this.w + 40, y: this.groundY - (62 + Math.random() * 65), r: 14 });
+        } else {
+          // Arc of 3 to 5 golden coffee beans
+          const count = 3 + Math.floor(Math.random() * 3);
+          const arcH = Math.random() < 0.5 ? 42 : 98;
+          for (let i = 0; i < count; i++) {
+            const curve = Math.sin((i / (count - 1)) * Math.PI) * 34;
+            this.items.push({
+              kind: 'bean',
+              x: this.w + 40 + i * 34,
+              y: this.groundY - arcH - curve,
+              r: 12
+            });
+          }
+        }
+      },
+
+      loop(now) {
+        if (!this.active || this.paused) return;
+        const dt = Math.min((now - this.lastTime) / 1000, 0.05);
+        this.lastTime = now;
+        this.update(dt, now / 1000);
+        this.render(now / 1000);
+        this.raf = requestAnimationFrame(t => this.loop(t));
+      },
+
+      update(dt, timeSec) {
+        const p = this.player;
+        // Smooth speed & difficulty ramp
+        this.speed = Math.min(540, 265 + this.dist * 0.014);
+        const dx = this.speed * dt;
+        this.dist += dx;
+        this.score += dt * (10 + (this.speed - 265) * 0.03);
+
+        // Environment cycling every 280 score points
+        const newEnv = Math.floor(this.score / 280) % 3;
+        if (newEnv !== this.envIndex) {
+          this.envIndex = newEnv;
+          this.showEnvBanner(ENV_NAMES[newEnv]);
+        }
+
+        if (this.hintTimer > 0) {
+          this.hintTimer -= dt;
+          if (this.hintTimer <= 0) document.getElementById('runner-hint').style.opacity = '0';
+        }
+
+        // Player gravity & jump
+        p.vy += 2150 * dt;
+        p.y += p.vy * dt;
+        if (p.y >= this.groundY) {
+          p.y = this.groundY;
+          p.vy = 0;
+          p.jumps = 0;
+          p.runPhase += dt * (this.speed * 0.052);
+        }
+        if (p.invulnT > 0) p.invulnT -= dt;
+
+        // Power-up timers
+        if (p.magnetT > 0) {
+          p.magnetT -= dt;
+          const magEl = document.getElementById('pu-magnet');
+          if (p.magnetT <= 0) magEl.classList.remove('active');
+          else document.getElementById('pu-magnet-t').textContent = Math.ceil(p.magnetT) + 'ث';
+        }
+
+        // Combo decay
+        if (this.comboTimer > 0) {
+          this.comboTimer -= dt;
+          if (this.comboTimer <= 0) {
+            this.comboCount = 0;
+            this.comboMult = 1;
+            document.getElementById('hud-combo').classList.remove('show');
+          }
+        }
+
+        if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 28);
+
+        // Spawners
+        this.spawnObsT -= dt;
+        if (this.spawnObsT <= 0) {
+          this.spawnObstacle();
+          const minGap = Math.max(0.78, 1.55 - (this.speed - 265) * 0.0022);
+          this.spawnObsT = minGap + Math.random() * 0.55;
+        }
+        this.spawnItemT -= dt;
+        if (this.spawnItemT <= 0) {
+          this.spawnItems();
+          this.spawnItemT = 1.05 + Math.random() * 0.65;
+        }
+
+        // Forgiving player hitbox
+        const px = p.x - 12, py = p.y - p.h + 6, pw = 24, ph = p.h - 8;
+
+        // Update items & cleanup off-screen immediately
+        for (let i = this.items.length - 1; i >= 0; i--) {
+          const it = this.items[i];
+          it.x -= dx;
+          // Magnet attraction
+          if (p.magnetT > 0 && (it.kind === 'bean' || it.kind === 'coin')) {
+            const distX = p.x - it.x;
+            const distY = (p.y - 26) - it.y;
+            const d = Math.hypot(distX, distY);
+            if (d < 210 && d > 1) {
+              it.x += (distX / d) * 480 * dt;
+              it.y += (distY / d) * 480 * dt;
+            }
+          }
+          // Pickup check
+          if (Math.hypot(p.x - it.x, (p.y - 26) - it.y) < it.r + 22) {
+            if (it.kind === 'bean' || it.kind === 'coin') {
+              const isCoin = it.kind === 'coin';
+              this.comboCount++;
+              this.comboTimer = 2.2;
+              this.comboMult = this.comboCount >= 14 ? 4 : (this.comboCount >= 8 ? 3 : (this.comboCount >= 4 ? 2 : 1));
+              if (this.comboMult > this.maxCombo) this.maxCombo = this.comboMult;
+              const addBeans = isCoin ? 3 : 1;
+              const addPts = (isCoin ? 25 : 10) * this.comboMult;
+              this.beans += addBeans;
+              this.score += addPts;
+              AudioFX.bean(this.comboMult);
+              this.burst(it.x, it.y, isCoin ? '#FFE08A' : '#E5B552', isCoin ? 12 : 7);
+              this.addFloat(it.x, it.y - 10, `+${addPts}`, isCoin ? '#FFE08A' : '#E5B552');
+              const cEl = document.getElementById('hud-combo');
+              if (this.comboMult > 1) {
+                cEl.textContent = `Combo x${this.comboMult}`;
+                cEl.classList.add('show');
+              }
+            } else if (it.kind === 'magnet') {
+              p.magnetT = 8;
+              this.powerupsGot++;
+              AudioFX.powerup();
+              document.getElementById('pu-magnet').classList.add('active');
+              this.burst(it.x, it.y, '#E5B552', 16);
+              this.addFloat(it.x, it.y - 12, 'مغناطيس البن!', '#F7D788');
+            } else if (it.kind === 'shield') {
+              p.shield = true;
+              this.powerupsGot++;
+              AudioFX.powerup();
+              document.getElementById('pu-shield').classList.add('active');
+              this.burst(it.x, it.y, '#34B38A', 16);
+              this.addFloat(it.x, it.y - 12, 'درع الحماية!', '#34B38A');
+            }
+            this.items.splice(i, 1);
+            continue;
+          }
+          if (it.x < -50) this.items.splice(i, 1);
+        }
+
+        // Update obstacles & cleanup off-screen immediately
+        for (let i = this.obstacles.length - 1; i >= 0; i--) {
+          const ob = this.obstacles[i];
+          ob.x -= dx * (ob.kind === 'falcon' ? 1.15 : 1);
+          if (ob.kind === 'falcon') ob.y += Math.sin(timeSec * 6 + ob.phase) * 28 * dt;
+
+          // Collision check
+          if (p.invulnT <= 0 &&
+              px < ob.x + ob.w - 4 && px + pw > ob.x + 4 &&
+              py < ob.y + ob.h - 4 && py + ph > ob.y + 4) {
+            if (p.shield) {
+              p.shield = false;
+              p.invulnT = 0.85;
+              this.shake = 7;
+              document.getElementById('pu-shield').classList.remove('active');
+              AudioFX.shieldHit();
+              vibrate(40);
+              this.burst(ob.x + ob.w / 2, ob.y + ob.h / 2, '#34B38A', 18);
+              this.addFloat(p.x, p.y - 62, 'حماك الدرع!', '#34B38A');
+              this.obstacles.splice(i, 1);
+              continue;
+            } else {
+              this.shake = 12;
+              AudioFX.hit();
+              vibrate([55, 35, 85]);
+              this.burst(p.x, p.y - 24, '#B85A3A', 22);
+              this.finish();
+              return;
+            }
+          }
+          if (ob.x + ob.w < -60) this.obstacles.splice(i, 1);
+        }
+
+        // Update particles
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const pt = this.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 420 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) this.particles.splice(i, 1);
+        }
+
+        // Update floating score popups
+        for (let i = this.floats.length - 1; i >= 0; i--) {
+          const fl = this.floats[i];
+          fl.y -= 48 * dt;
+          fl.life -= dt;
+          if (fl.life <= 0) this.floats.splice(i, 1);
+        }
+
+        document.getElementById('hud-score').textContent = Math.floor(this.score);
+        document.getElementById('hud-beans').textContent = this.beans;
+      },
+
+      render(t) {
+        const ctx = gCtx;
+        const { w, h, groundY } = this;
+        const theme = getTheme();
+
+        ctx.save();
+        if (this.shake > 0) {
+          ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
+        }
+
+        drawSkyAndStars(ctx, w, h, theme, t);
+        drawDistantMountains(ctx, w, groundY, this.dist * 0.14, 'rgba(18, 22, 44, 0.7)');
+
+        if (this.envIndex === 0) drawSanaaLayer(ctx, w, groundY, this.dist * 0.34);
+        else if (this.envIndex === 1) drawShibamLayer(ctx, w, groundY, this.dist * 0.34);
+        else drawSocotraLayer(ctx, w, groundY, this.dist * 0.34, t);
+
+        // Ground & heritage geometric trim
+        ctx.fillStyle = theme.ground;
+        ctx.fillRect(0, groundY, w, h - groundY);
+        ctx.fillStyle = '#B85A3A';
+        ctx.fillRect(0, groundY, w, 5);
+
+        // Scrolling ground stones / pattern
+        const tileW = 46;
+        const gOff = -(this.dist % tileW);
+        ctx.fillStyle = 'rgba(229, 181, 82, 0.25)';
+        for (let gx = gOff; gx < w + tileW; gx += tileW) {
+          ctx.beginPath();
+          ctx.moveTo(gx + 10, groundY + 12);
+          ctx.lineTo(gx + 18, groundY + 7);
+          ctx.lineTo(gx + 26, groundY + 12);
+          ctx.lineTo(gx + 18, groundY + 17);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Collectibles
+        for (const it of this.items) {
+          const bob = Math.sin(t * 5 + it.x * 0.04) * 4;
+          const iy = it.y + bob;
+          if (it.kind === 'bean') {
+            ctx.save();
+            ctx.translate(it.x, iy);
+            ctx.rotate(-0.42);
+            ctx.fillStyle = '#E5B552';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 8, 11, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#6E450B';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(0, -8);
+            ctx.quadraticCurveTo(3, 0, 0, 8);
+            ctx.stroke();
+            ctx.restore();
+          } else if (it.kind === 'coin') {
+            ctx.save();
+            ctx.translate(it.x, iy);
+            ctx.fillStyle = '#FFE08A';
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#B85A3A';
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+            ctx.fillStyle = '#8F5E16';
+            ctx.beginPath();
+            ctx.arc(0, 0, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else if (it.kind === 'magnet') {
+            ctx.save();
+            ctx.translate(it.x, iy);
+            ctx.fillStyle = 'rgba(229, 181, 82, 0.24)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#E5B552';
+            ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.arc(0, 0, 9, Math.PI, 0);
+            ctx.stroke();
+            ctx.fillStyle = '#D9534F';
+            ctx.fillRect(-11, 0, 4.5, 7);
+            ctx.fillRect(6.5, 0, 4.5, 7);
+            ctx.restore();
+          } else if (it.kind === 'shield') {
+            ctx.save();
+            ctx.translate(it.x, iy);
+            ctx.fillStyle = 'rgba(36, 138, 106, 0.28)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#248A6A';
+            ctx.strokeStyle = '#F7D788';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, -11);
+            ctx.lineTo(10, -6);
+            ctx.lineTo(8, 5);
+            ctx.lineTo(0, 12);
+            ctx.lineTo(-8, 5);
+            ctx.lineTo(-10, -6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Obstacles
+        for (const ob of this.obstacles) {
+          if (ob.kind === 'jars') {
+            ctx.fillStyle = '#B85A3A';
+            ctx.beginPath();
+            ctx.ellipse(ob.x + 12, ob.y + 24, 11, 14, 0, 0, Math.PI * 2);
+            ctx.ellipse(ob.x + 27, ob.y + 26, 10, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#E5B552';
+            ctx.fillRect(ob.x + 7, ob.y + 8, 10, 4);
+            ctx.fillRect(ob.x + 22, ob.y + 12, 10, 4);
+          } else if (ob.kind === 'pillar') {
+            ctx.fillStyle = '#4A3642';
+            ctx.fillRect(ob.x + 2, ob.y + 6, ob.w - 4, ob.h - 6);
+            ctx.fillStyle = '#E5B552';
+            ctx.fillRect(ob.x, ob.y, ob.w, 6);
+            ctx.fillStyle = 'rgba(245, 239, 230, 0.4)';
+            ctx.fillRect(ob.x + 6, ob.y + 15, ob.w - 12, 3);
+            ctx.fillRect(ob.x + 6, ob.y + 30, ob.w - 12, 3);
+          } else if (ob.kind === 'cactus') {
+            ctx.fillStyle = '#248A6A';
+            ctx.beginPath();
+            ctx.roundRect(ob.x + 8, ob.y + 2, 12, ob.h - 2, 6);
+            ctx.roundRect(ob.x, ob.y + 14, 10, 14, 4);
+            ctx.roundRect(ob.x + 18, ob.y + 10, 10, 16, 4);
+            ctx.fill();
+          } else if (ob.kind === 'falcon') {
+            const wing = Math.sin(t * 18 + ob.phase) * 9;
+            ctx.save();
+            ctx.translate(ob.x + ob.w / 2, ob.y + ob.h / 2);
+            ctx.fillStyle = '#B85A3A';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 15, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#F5EFE6';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-4, 0);
+            ctx.quadraticCurveTo(4, -14 + wing, 14, -4 + wing);
+            ctx.stroke();
+            ctx.fillStyle = '#E5B552';
+            ctx.beginPath();
+            ctx.moveTo(-15, -2);
+            ctx.lineTo(-22, 1);
+            ctx.lineTo(-15, 4);
+            ctx.fill();
+            ctx.restore();
+          } else if (ob.kind === 'lantern') {
+            ctx.save();
+            ctx.translate(ob.x + ob.w / 2, ob.y + ob.h / 2);
+            ctx.strokeStyle = 'rgba(229, 181, 82, 0.45)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, -14);
+            ctx.lineTo(0, -120);
+            ctx.stroke();
+            ctx.fillStyle = '#E5B552';
+            ctx.beginPath();
+            ctx.moveTo(0, -14);
+            ctx.lineTo(12, 0);
+            ctx.lineTo(8, 12);
+            ctx.lineTo(-8, 12);
+            ctx.lineTo(-12, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#B85A3A';
+            ctx.beginPath();
+            ctx.arc(0, 1, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Player Character (Styled by equipped Skin)
+        this.drawHero(ctx, t);
+
+        // Particles
+        for (const pt of this.particles) {
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating Score Popups
+        ctx.font = '800 15px Tajawal, Cairo, sans-serif';
+        ctx.textAlign = 'center';
+        for (const fl of this.floats) {
+          ctx.globalAlpha = Math.min(1, fl.life * 1.6);
+          ctx.fillStyle = fl.color;
+          ctx.fillText(fl.text, fl.x, fl.y);
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+      },
+
+      drawHero(ctx, t) {
+        const p = this.player;
+        const sk = getSkin();
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        if (p.invulnT > 0 && Math.floor(t * 16) % 2 === 0) ctx.globalAlpha = 0.55;
+
+        // Ground shadow
+        const airScale = Math.max(0.35, 1 - (this.groundY - p.y) / 220);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(0, this.groundY - p.y + 2, 16 * airScale, 5 * airScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Magnet aura
+        if (p.magnetT > 0) {
+          ctx.strokeStyle = `rgba(229, 181, 82, ${0.35 + Math.sin(t * 10) * 0.2})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, -26, 34 + Math.sin(t * 8) * 4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Shield aura
+        if (p.shield) {
+          ctx.fillStyle = 'rgba(36, 138, 106, 0.22)';
+          ctx.strokeStyle = '#34B38A';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, -26, 30, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        const stride = p.jumps === 0 ? Math.sin(p.runPhase) * 8 : 5;
+        // Flowing heritage scarf/cape
+        ctx.fillStyle = sk.sash;
+        ctx.beginPath();
+        ctx.moveTo(-6, -34);
+        ctx.quadraticCurveTo(-22, -30 + Math.sin(t * 12) * 5, -28, -22 + Math.cos(t * 12) * 4);
+        ctx.lineTo(-10, -24);
+        ctx.closePath();
+        ctx.fill();
+
+        // Legs
+        ctx.strokeStyle = '#2A1D24';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-4, -14); ctx.lineTo(-4 - stride, -2);
+        ctx.moveTo(4, -14); ctx.lineTo(4 + stride, -2);
+        ctx.stroke();
+
+        // Thobe / Robe
+        ctx.fillStyle = sk.robe;
+        ctx.beginPath();
+        ctx.roundRect(-11, -36, 22, 24, 6);
+        ctx.fill();
+
+        // Embroidered vest & sash
+        ctx.fillStyle = sk.vest;
+        ctx.fillRect(-10, -35, 20, 12);
+        ctx.fillStyle = sk.sash;
+        ctx.fillRect(-11, -24, 22, 5);
+        // Gold jambiya accent
+        ctx.fillStyle = '#E5B552';
+        ctx.beginPath();
+        ctx.moveTo(0, -24); ctx.lineTo(6, -21); ctx.lineTo(2, -16); ctx.closePath();
+        ctx.fill();
+
+        // Head
+        ctx.fillStyle = sk.skin;
+        ctx.beginPath();
+        ctx.arc(1, -43, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Yemeni Turban (عمامة)
+        ctx.fillStyle = sk.turban;
+        ctx.beginPath();
+        ctx.ellipse(0, -49, 10.5, 5.5, -0.08, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = sk.vest;
+        ctx.fillRect(-8, -48, 16, 2.4);
+
+        // Eye
+        ctx.fillStyle = '#16110B';
+        ctx.beginPath();
+        ctx.arc(5, -43.5, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      },
+
+      finish() {
+        this.active = false;
+        if (this.raf) cancelAnimationFrame(this.raf);
+        this.raf = null;
+
+        const finalScore = Math.floor(this.score);
+        const earnedBeans = this.beans + Math.floor(finalScore / 25);
+        const isRecord = finalScore > state.bestScore;
+        if (isRecord) state.bestScore = finalScore;
+        state.beans += earnedBeans;
+        state.totalBeans += earnedBeans;
+        state.stats.gamesPlayed++;
+
+        recordLeaderboard('رحلة القلعة', finalScore, earnedBeans);
+        updateDailyProgress('beans', this.beans);
+        updateDailyProgress('runner_score', finalScore, true);
+        updateDailyProgress('powerups', this.powerupsGot);
+        checkAchievements();
+        saveState();
+
+        showGameOver({
+          mode: 'runner',
+          title: 'انتهت الرحلة!',
+          sub: `وصلت إلى بيئة ${ENV_NAMES[this.envIndex]}`,
+          score: finalScore,
+          best: state.bestScore,
+          beans: earnedBeans,
+          extraLbl: 'أعلى مضاعف',
+          extraVal: `x${this.maxCombo}`,
+          isRecord
+        });
+      }
+    };
+
+    /* =====================================================================
+       7. QUIZ GAME ENGINE (تحدي الأذكياء - 45 OFFLINE QUESTIONS)
+    ===================================================================== */
+    const Quiz = {
+      active: false,
+      questions: [],
+      idx: 0,
+      score: 0,
+      beans: 0,
+      streak: 0,
+      maxStreak: 0,
+      correctCount: 0,
+      timeLeft: 15,
+      maxTime: 15,
+      locked: false,
+      lifelines: { fifty: true, skip: true, time: true },
+      raf: null,
+      lastT: 0,
+
+      start() {
+        const pool = [...QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 10);
+        this.questions = pool.map(q => {
+          const correctText = q.opts[q.ans];
+          const shuffled = [...q.opts].sort(() => Math.random() - 0.5);
+          return { cat: q.cat, q: q.q, opts: shuffled, ans: shuffled.indexOf(correctText) };
+        });
+        this.active = true;
+        this.idx = 0;
+        this.score = 0;
+        this.beans = 0;
+        this.streak = 0;
+        this.maxStreak = 0;
+        this.correctCount = 0;
+        this.lifelines = { fifty: true, skip: true, time: true };
+
+        ['life-5050', 'life-skip', 'life-time'].forEach(id => {
+          const el = document.getElementById(id);
+          el.classList.remove('used');
+          el.disabled = false;
+        });
+        showScreen('screen-quiz');
+        this.renderQuestion();
+      },
+
+      stop() {
+        this.active = false;
+        if (this.raf) cancelAnimationFrame(this.raf);
+        this.raf = null;
+      },
+
+      renderQuestion() {
+        if (!this.active) return;
+        if (this.idx >= this.questions.length) {
+          this.finish();
+          return;
+        }
+        const cur = this.questions[this.idx];
+        this.locked = false;
+        this.timeLeft = 15;
+        this.maxTime = 15;
+
+        document.getElementById('quiz-num').textContent = `${this.idx + 1}/${this.questions.length}`;
+        document.getElementById('quiz-score').textContent = this.score;
+        document.getElementById('quiz-streak').textContent = this.streak;
+        document.getElementById('quiz-cat').textContent = cur.cat;
+        document.getElementById('quiz-qtext').textContent = cur.q;
+
+        const letters = ['أ', 'ب', 'ج', 'د'];
+        const wrap = document.getElementById('quiz-options');
+        wrap.innerHTML = '';
+        cur.opts.forEach((opt, i) => {
+          const btn = document.createElement('button');
+          btn.className = 'opt-btn';
+          btn.dataset.idx = i;
+          btn.innerHTML = `<span class="opt-idx">${letters[i]}</span><span>${opt}</span>`;
+          btn.addEventListener('click', () => this.choose(i, btn));
+          wrap.appendChild(btn);
+        });
+
+        this.lastT = performance.now();
+        if (this.raf) cancelAnimationFrame(this.raf);
+        this.tick(this.lastT);
+      },
+
+      tick(now) {
+        if (!this.active || this.locked) return;
+        const dt = Math.min((now - this.lastT) / 1000, 0.1);
+        this.lastT = now;
+        this.timeLeft = Math.max(0, this.timeLeft - dt);
+        const pct = Math.min(100, (this.timeLeft / this.maxTime) * 100);
+        const bar = document.getElementById('quiz-timer-bar');
+        bar.style.width = pct + '%';
+        bar.classList.toggle('low', this.timeLeft <= 5);
+        document.getElementById('quiz-timer-txt').textContent = Math.ceil(this.timeLeft) + 'ث';
+
+        if (this.timeLeft <= 0) {
+          this.handleTimeout();
+          return;
+        }
+        this.raf = requestAnimationFrame(t => this.tick(t));
+      },
+
+      choose(i, btn) {
+        if (this.locked) return;
+        this.locked = true;
+        if (this.raf) cancelAnimationFrame(this.raf);
+
+        const cur = this.questions[this.idx];
+        const buttons = [...document.querySelectorAll('#quiz-options .opt-btn')];
+        if (i === cur.ans) {
+          btn.classList.add('correct');
+          this.streak++;
+          this.correctCount++;
+          if (this.streak > this.maxStreak) this.maxStreak = this.streak;
+          const mult = 1 + Math.min(this.streak - 1, 5) * 0.25;
+          const pts = Math.round((100 + Math.ceil(this.timeLeft) * 5) * mult);
+          const earned = 6 + Math.min(this.streak, 6) * 2;
+          this.score += pts;
+          this.beans += earned;
+          AudioFX.correct();
+          vibrate(25);
+          state.stats.totalCorrect++;
+          if (this.streak > state.stats.maxQuizStreak) state.stats.maxQuizStreak = this.streak;
+          updateDailyProgress('quiz_correct', 1);
+          updateDailyProgress('quiz_streak', this.streak, true);
+          saveState();
+        } else {
+          btn.classList.add('wrong');
+          if (buttons[cur.ans]) buttons[cur.ans].classList.add('correct');
+          this.streak = 0;
+          AudioFX.wrong();
+          vibrate([45, 30, 45]);
+        }
+
+        document.getElementById('quiz-score').textContent = this.score;
+        document.getElementById('quiz-streak').textContent = this.streak;
+        setTimeout(() => {
+          this.idx++;
+          this.renderQuestion();
+        }, 950);
+      },
+
+      handleTimeout() {
+        this.locked = true;
+        const cur = this.questions[this.idx];
+        const buttons = [...document.querySelectorAll('#quiz-options .opt-btn')];
+        if (buttons[cur.ans]) buttons[cur.ans].classList.add('correct');
+        this.streak = 0;
+        AudioFX.wrong();
+        vibrate(50);
+        setTimeout(() => {
+          this.idx++;
+          this.renderQuestion();
+        }, 1050);
+      },
+
+      use5050() {
+        if (!this.lifelines.fifty || this.locked) return;
+        const cur = this.questions[this.idx];
+        const wrongs = [0, 1, 2, 3].filter(i => i !== cur.ans).sort(() => Math.random() - 0.5).slice(0, 2);
+        const buttons = document.querySelectorAll('#quiz-options .opt-btn');
+        wrongs.forEach(w => {
+          if (buttons[w]) {
+            buttons[w].classList.add('eliminated');
+            buttons[w].disabled = true;
+          }
+        });
+        this.lifelines.fifty = false;
+        const b50 = document.getElementById('life-5050');
+        b50.classList.add('used');
+        b50.disabled = true;
+        AudioFX.click();
+      },
+
+      useSkip() {
+        if (!this.lifelines.skip || this.locked) return;
+        this.lifelines.skip = false;
+        const bSkip = document.getElementById('life-skip');
+        bSkip.classList.add('used');
+        bSkip.disabled = true;
+        if (this.raf) cancelAnimationFrame(this.raf);
+        AudioFX.click();
+        this.idx++;
+        this.renderQuestion();
+      },
+
+      useTime() {
+        if (!this.lifelines.time || this.locked) return;
+        this.lifelines.time = false;
+        const bTime = document.getElementById('life-time');
+        bTime.classList.add('used');
+        bTime.disabled = true;
+        this.timeLeft = Math.min(25, this.timeLeft + 10);
+        this.maxTime = Math.max(this.maxTime, this.timeLeft);
+        AudioFX.powerup();
+      },
+
+      finish() {
+        this.stop();
+        const isRecord = this.score > state.bestQuizScore;
+        if (isRecord) state.bestQuizScore = this.score;
+        if (this.score > state.bestScore) state.bestScore = this.score;
+        state.beans += this.beans;
+        state.totalBeans += this.beans;
+        state.stats.gamesPlayed++;
+
+        recordLeaderboard('تحدي الأذكياء', this.score, this.beans);
+        checkAchievements();
+        saveState();
+        AudioFX.win();
+
+        showGameOver({
+          mode: 'quiz',
+          title: 'انتهت المسابقة!',
+          sub: `أجبت عن ${this.correctCount} من ${this.questions.length} أسئلة بشكل صحيح`,
+          score: this.score,
+          best: state.bestQuizScore,
+          beans: this.beans,
+          extraLbl: 'أطول سلسلة',
+          extraVal: `${this.maxStreak} 🔥`,
+          isRecord
+        });
+      }
+    };
+
+    /* =====================================================================
+       8. PROGRESSION, LEADERBOARD, DAILY CHALLENGE & TOASTS
+    ===================================================================== */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function recordLeaderboard(mode, score, beans) {
+      if (score <= 0) return;
+      state.leaderboard.push({ mode, score, beans, date: todayKey() });
+      state.leaderboard.sort((a, b) => b.score - a.score);
+      state.leaderboard = state.leaderboard.slice(0, 10);
+    }
+
+    function updateDailyProgress(type, amount, isMax = false) {
+      const daily = getTodayDaily();
+      if (daily.type !== type || state.daily.claimed) return;
+      if (isMax) state.daily.progress = Math.max(state.daily.progress, amount);
+      else state.daily.progress += amount;
+      if (state.daily.progress >= daily.target) {
+        state.daily.progress = daily.target;
+        showToast('⭐ أكملت التحدي اليومي! استلم مكافأتك');
+      }
+    }
+
+    function checkAchievements() {
+      let unlockedAny = false;
+      for (const a of ACHIEVEMENTS) {
+        if (state.achievements[a.id]) continue;
+        if (a.get(state) >= a.target) {
+          state.achievements[a.id] = true;
+          state.beans += a.reward;
+          state.totalBeans += a.reward;
+          unlockedAny = true;
+          showToast(`🏆 إنجاز: ${a.title} (+${a.reward} بن)`);
+        }
+      }
+      if (unlockedAny) AudioFX.win();
+    }
+
+    /* =====================================================================
+       9. UI RENDERERS (HOME, SHOP, ACHIEVEMENTS, LEADERBOARD, DAILY, MODALS)
+    ===================================================================== */
+    let currentScreen = 'screen-splash';
+    let lastPlayedMode = 'runner';
+    let shopTab = 'skins';
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(id);
+      if (target) target.classList.add('active');
+      currentScreen = id;
+
+      const navScreens = ['screen-home', 'screen-shop', 'screen-achievements', 'screen-settings'];
+      const nav = document.getElementById('bottom-nav');
+      nav.classList.toggle('visible', navScreens.includes(id));
+      nav.querySelectorAll('.nav-item').forEach(b => {
+        b.classList.toggle('active', b.dataset.target === id);
+      });
+
+      if (id === 'screen-home') renderHome();
+      if (id === 'screen-shop') renderShop();
+      if (id === 'screen-achievements') renderAchievements();
+      if (id === 'screen-settings') renderSettings();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function renderSoundIcon(btn) {
+      btn.innerHTML = state.settings.sound
+        ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E5B552" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/></svg>'
+        : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B85A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+    }
+
+    function renderHome() {
+      document.getElementById('home-beans').textContent = state.beans;
+      document.getElementById('home-best').textContent = state.bestScore;
+      renderSoundIcon(document.getElementById('btn-mute-home'));
+
+      const daily = getTodayDaily();
+      const pill = document.getElementById('daily-status-pill');
+      const sub = document.getElementById('daily-card-sub');
+      if (state.daily.claimed) {
+        pill.textContent = 'مكتمل ✓';
+        pill.className = 'badge-dot';
+        sub.textContent = 'أنجزت تحدي اليوم!';
+      } else if (state.daily.progress >= daily.target) {
+        pill.textContent = 'استلم!';
+        pill.className = 'badge-dot gold';
+        sub.textContent = `مكافأة +${daily.reward} بن جاهزة`;
+      } else {
+        pill.textContent = `${state.daily.progress}/${daily.target}`;
+        pill.className = 'badge-dot';
+        sub.textContent = daily.title;
+      }
+    }
+
+    function skinSVG(sk) {
+      return `<svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+        <path d="M22 30 Q10 34 8 42 L20 38 Z" fill="${sk.sash}"/>
+        <rect x="21" y="27" width="22" height="25" rx="6" fill="${sk.robe}"/>
+        <rect x="22" y="28" width="20" height="12" fill="${sk.vest}"/>
+        <rect x="21" y="39" width="22" height="5" fill="${sk.sash}"/>
+        <polygon points="32,39 38,42 34,47" fill="#E5B552"/>
+        <circle cx="32" cy="19" r="8" fill="${sk.skin}"/>
+        <ellipse cx="32" cy="13" rx="10.5" ry="5.5" fill="${sk.turban}"/>
+        <rect x="24" y="13.5" width="16" height="2.4" fill="${sk.vest}"/>
+        <circle cx="35.5" cy="19" r="1.4" fill="#16110B"/>
+      </svg>`;
+    }
+
+    function themeSVG(th) {
+      return `<svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+        <defs><linearGradient id="tg_${th.id}" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="${th.top}"/><stop offset="60%" stop-color="${th.mid}"/><stop offset="100%" stop-color="${th.bot}"/>
+        </linearGradient></defs>
+        <rect width="64" height="64" rx="14" fill="url(#tg_${th.id})"/>
+        <circle cx="20" cy="18" r="7" fill="${th.moon}"/>
+        <path d="M0 50 L14 34 L28 46 L44 30 L64 48 V64 H0 Z" fill="${th.ground}"/>
+        <rect x="0" y="54" width="64" height="10" fill="${th.accent}" opacity="0.35"/>
+      </svg>`;
+    }
+
+    function renderShop() {
+      document.getElementById('shop-beans').textContent = state.beans;
+      document.getElementById('tab-skins').classList.toggle('active', shopTab === 'skins');
+      document.getElementById('tab-themes').classList.toggle('active', shopTab === 'themes');
+      const grid = document.getElementById('shop-grid');
+      grid.innerHTML = '';
+
+      const list = shopTab === 'skins' ? SKINS : THEMES;
+      list.forEach(item => {
+        const unlocked = shopTab === 'skins'
+          ? state.unlockedSkins.includes(item.id)
+          : state.unlockedThemes.includes(item.id);
+        const equipped = shopTab === 'skins'
+          ? state.equippedSkin === item.id
+          : state.equippedTheme === item.id;
+
+        const el = document.createElement('div');
+        el.className = 'shop-item' + (equipped ? ' equipped' : '');
+        el.innerHTML = `
+          <div class="shop-preview">${shopTab === 'skins' ? skinSVG(item) : themeSVG(item)}</div>
+          <h4>${item.name}</h4>
+          <p>${item.desc}</p>
+          <button class="btn btn-sm ${equipped ? 'btn-emerald' : (unlocked ? 'btn-ghost' : 'btn-gold')}">
+            ${equipped ? 'مُجهّز ✓' : (unlocked ? 'تجهيز' : `شراء (${item.price} بن)`)}
+          </button>
+        `;
+        el.querySelector('button').addEventListener('click', () => {
+          if (equipped) return;
+          if (unlocked) {
+            if (shopTab === 'skins') state.equippedSkin = item.id;
+            else state.equippedTheme = item.id;
+            AudioFX.click();
+            saveState();
+            renderShop();
+            showToast(`تم تجهيز: ${item.name}`);
+          } else if (state.beans >= item.price) {
+            state.beans -= item.price;
+            if (shopTab === 'skins') {
+              state.unlockedSkins.push(item.id);
+              state.equippedSkin = item.id;
+            } else {
+              state.unlockedThemes.push(item.id);
+              state.equippedTheme = item.id;
+            }
+            AudioFX.win();
+            checkAchievements();
+            saveState();
+            renderShop();
+            showToast(`🎉 تم فتح ${item.name}!`);
+          } else {
+            AudioFX.wrong();
+            showToast(`تحتاج ${item.price - state.beans} حبة بن إضافية`);
+          }
+        });
+        grid.appendChild(el);
+      });
+    }
+
+    function renderAchievements() {
+      const list = document.getElementById('ach-list');
+      list.innerHTML = '';
+      let doneCount = 0;
+      ACHIEVEMENTS.forEach(a => {
+        const val = Math.min(a.target, a.get(state));
+        const done = !!state.achievements[a.id];
+        if (done) doneCount++;
+        const pct = Math.round((val / a.target) * 100);
+        const row = document.createElement('div');
+        row.className = 'ach-item' + (done ? ' done' : '');
+        row.innerHTML = `
+          <div class="ach-icon">${a.icon}</div>
+          <div class="ach-body">
+            <h4>${a.title}</h4>
+            <p>${a.desc}</p>
+            <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+          </div>
+          <div class="ach-reward">${done ? 'مكتمل ✓' : `+${a.reward} بن`}</div>
+        `;
+        list.appendChild(row);
+      });
+      document.getElementById('ach-count').textContent = `${doneCount}/${ACHIEVEMENTS.length}`;
+    }
+
+    function renderSettings() {
+      const sBtn = document.getElementById('toggle-sound');
+      const vBtn = document.getElementById('toggle-vibrate');
+      sBtn.classList.toggle('on', state.settings.sound);
+      sBtn.setAttribute('aria-checked', String(state.settings.sound));
+      vBtn.classList.toggle('on', state.settings.vibrate);
+      vBtn.setAttribute('aria-checked', String(state.settings.vibrate));
+      document.getElementById('set-streak').textContent = `${state.loginStreak.count} يوم`;
+      document.getElementById('set-games').textContent = state.stats.gamesPlayed;
+    }
+
+    function openDailyModal() {
+      const d = getTodayDaily();
+      const prog = Math.min(d.target, state.daily.progress);
+      document.getElementById('daily-date-lbl').textContent = `تحدي يوم ${todayKey()}`;
+      document.getElementById('daily-title').textContent = d.title;
+      document.getElementById('daily-desc').textContent = d.desc;
+      document.getElementById('daily-prog-txt').textContent = `${prog} / ${d.target}`;
+      document.getElementById('daily-prog-bar').style.width = `${Math.round((prog / d.target) * 100)}%`;
+      document.getElementById('daily-reward-val').textContent = d.reward;
+
+      const btn = document.getElementById('btn-daily-action');
+      if (state.daily.claimed) {
+        btn.textContent = 'تم استلام المكافأة ✓';
+        btn.disabled = true;
+      } else if (prog >= d.target) {
+        btn.textContent = `استلم المكافأة (+${d.reward} بن)`;
+        btn.disabled = false;
+      } else {
+        btn.textContent = d.mode === 'runner' ? 'انطلق في رحلة القلعة' : 'ابدأ تحدي الأذكياء';
+        btn.disabled = false;
+      }
+      openModal('modal-daily');
+    }
+
+    function openLeaderboardModal() {
+      const list = document.getElementById('lb-list');
+      list.innerHTML = '';
+      if (!state.leaderboard.length) {
+        list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px 0;">لا توجد جولات مسجلة بعد — ابدأ اللعب لتسجيل أول رقم قياسي!</div>';
+      } else {
+        const medals = ['🥇', '🥈', '🥉'];
+        state.leaderboard.forEach((row, i) => {
+          const el = document.createElement('div');
+          el.className = 'lb-row';
+          el.innerHTML = `
+            <div class="lb-left">
+              <span class="lb-rank">${medals[i] || (i + 1)}</span>
+              <div>
+                <div style="font-weight:800;">${row.mode}</div>
+                <div style="font-size:0.72rem;color:var(--muted);">${row.date} • +${row.beans} بن</div>
+              </div>
+            </div>
+            <strong style="color:var(--gold-hi);font-size:1.05rem;">${row.score}</strong>
+          `;
+          list.appendChild(el);
+        });
+      }
+      openModal('modal-leaderboard');
+    }
+
+    function showGameOver(data) {
+      lastPlayedMode = data.mode;
+      document.getElementById('go-title').textContent = data.title;
+      document.getElementById('go-sub').textContent = data.sub;
+      document.getElementById('go-score').textContent = data.score;
+      document.getElementById('go-best').textContent = data.best;
+      document.getElementById('go-beans').textContent = `+${data.beans}`;
+      document.getElementById('go-extra-lbl').textContent = data.extraLbl;
+      document.getElementById('go-extra-val').textContent = data.extraVal;
+      document.getElementById('go-record').classList.toggle('show', !!data.isRecord);
+      openModal('modal-gameover');
+    }
+
+    function updatePauseSoundBtn() {
+      document.getElementById('btn-pause-sound').textContent = state.settings.sound ? 'الصوت: مفعل 🔊' : 'الصوت: مكتوم 🔇';
+    }
+
+    /* =====================================================================
+       10. EVENT BINDINGS & INPUT HANDLING
+    ===================================================================== */
+    window.addEventListener('pointerdown', () => AudioFX.unlock(), { once: true });
+
+    // Runner touch/pointer/keyboard controls
+    gameCanvas.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      AudioFX.unlock();
+      Runner.jump();
+    }, { passive: false });
+
+    window.addEventListener('keydown', e => {
+      if (Runner.active && !Runner.paused && (e.code === 'Space' || e.code === 'ArrowUp')) {
+        e.preventDefault();
+        Runner.jump();
+      } else if (e.code === 'Escape' && Runner.active) {
+        if (Runner.paused) Runner.resume();
+        else Runner.pause();
+      }
+    });
+
+    // Resize handling
+    window.addEventListener('resize', () => {
+      bgSize = resizeCanvas(bgCanvas, bgCtx);
+      if (Runner.active) {
+        const sz = resizeCanvas(gameCanvas, gCtx);
+        Runner.w = sz.w;
+        Runner.h = sz.h;
+        Runner.groundY = Math.floor(sz.h * 0.79);
+        if (Runner.player && Runner.player.y > Runner.groundY) Runner.player.y = Runner.groundY;
+      }
+    });
+
+    // Navigation & Buttons
+    document.querySelectorAll('#bottom-nav .nav-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        AudioFX.click();
+        showScreen(btn.dataset.target);
+      });
+    });
+
+    document.getElementById('btn-mute-home').addEventListener('click', () => {
+      state.settings.sound = !state.settings.sound;
+      saveState();
+      renderSoundIcon(document.getElementById('btn-mute-home'));
+      if (state.settings.sound) AudioFX.click();
+    });
+
+    document.getElementById('btn-play-now').addEventListener('click', () => { AudioFX.click(); Runner.start(); });
+    document.getElementById('btn-open-modes').addEventListener('click', () => { AudioFX.click(); showScreen('screen-modes'); });
+    document.getElementById('btn-modes-back').addEventListener('click', () => { AudioFX.click(); showScreen('screen-home'); });
+    document.getElementById('btn-start-runner').addEventListener('click', () => { AudioFX.click(); Runner.start(); });
+    document.getElementById('btn-start-quiz').addEventListener('click', () => { AudioFX.click(); Quiz.start(); });
+
+    document.getElementById('btn-open-daily').addEventListener('click', () => { AudioFX.click(); openDailyModal(); });
+    document.getElementById('btn-daily-close').addEventListener('click', () => { AudioFX.click(); closeModal('modal-daily'); });
+    document.getElementById('btn-daily-action').addEventListener('click', () => {
+      const d = getTodayDaily();
+      if (!state.daily.claimed && state.daily.progress >= d.target) {
+        state.daily.claimed = true;
+        state.beans += d.reward;
+        state.totalBeans += d.reward;
+        state.stats.dailiesDone++;
+        AudioFX.win();
+        checkAchievements();
+        saveState();
+        closeModal('modal-daily');
+        renderHome();
+        showToast(`🎁 تم إضافة +${d.reward} حبة بن لرصيدك!`);
+      } else {
+        AudioFX.click();
+        closeModal('modal-daily');
+        if (d.mode === 'runner') Runner.start();
+        else Quiz.start();
+      }
+    });
+
+    document.getElementById('btn-open-leaderboard').addEventListener('click', () => { AudioFX.click(); openLeaderboardModal(); });
+    document.getElementById('btn-lb-close').addEventListener('click', () => { AudioFX.click(); closeModal('modal-leaderboard'); });
+
+    // Runner pause modal
+    document.getElementById('btn-runner-pause').addEventListener('click', e => { e.stopPropagation(); Runner.pause(); });
+    document.getElementById('btn-pause-resume').addEventListener('click', () => { AudioFX.click(); Runner.resume(); });
+    document.getElementById('btn-pause-restart').addEventListener('click', () => { AudioFX.click(); closeModal('modal-pause'); Runner.start(); });
+    document.getElementById('btn-pause-sound').addEventListener('click', () => {
+      state.settings.sound = !state.settings.sound;
+      saveState();
+      updatePauseSoundBtn();
+      if (state.settings.sound) AudioFX.click();
+    });
+    document.getElementById('btn-pause-home').addEventListener('click', () => {
+      AudioFX.click();
+      closeModal('modal-pause');
+      Runner.stop();
+      showScreen('screen-home');
+    });
+
+    // Game Over modal
+    document.getElementById('btn-go-replay').addEventListener('click', () => {
+      AudioFX.click();
+      closeModal('modal-gameover');
+      if (lastPlayedMode === 'quiz') Quiz.start();
+      else Runner.start();
+    });
+    document.getElementById('btn-go-home').addEventListener('click', () => {
+      AudioFX.click();
+      closeModal('modal-gameover');
+      Runner.stop();
+      showScreen('screen-home');
+    });
+
+    // Quiz controls
+    document.getElementById('btn-quiz-exit').addEventListener('click', () => {
+      AudioFX.click();
+      Quiz.stop();
+      showScreen('screen-home');
+    });
+    document.getElementById('life-5050').addEventListener('click', () => Quiz.use5050());
+    document.getElementById('life-skip').addEventListener('click', () => Quiz.useSkip());
+    document.getElementById('life-time').addEventListener('click', () => Quiz.useTime());
+
+    // Shop tabs
+    document.getElementById('tab-skins').addEventListener('click', () => { AudioFX.click(); shopTab = 'skins'; renderShop(); });
+    document.getElementById('tab-themes').addEventListener('click', () => { AudioFX.click(); shopTab = 'themes'; renderShop(); });
+
+    // Settings
+    document.getElementById('toggle-sound').addEventListener('click', () => {
+      state.settings.sound = !state.settings.sound;
+      saveState();
+      renderSettings();
+      if (state.settings.sound) AudioFX.click();
+    });
+    document.getElementById('toggle-vibrate').addEventListener('click', () => {
+      state.settings.vibrate = !state.settings.vibrate;
+      saveState();
+      renderSettings();
+      AudioFX.click();
+      vibrate(25);
+    });
+    document.getElementById('btn-reset-data').addEventListener('click', () => {
+      if (confirm('هل أنت متأكد من مسح جميع النتائج والمظاهر والعملات المحفوظة؟')) {
+        state = defaultState();
+        saveState();
+        renderSettings();
+        showToast('تم إعادة ضبط البيانات بنجاح');
+      }
+    });
+
+    // Register Service Worker for Offline PWA Support
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    /* =====================================================================
+       11. BOOT SEQUENCE (FAST < 1 SECOND SPLASH)
+    ===================================================================== */
+    syncDateTracking();
+    checkAchievements();
+    startBgLoop();
+
+    const splashBar = document.getElementById('splash-bar');
+    const splashStart = performance.now();
+    const SPLASH_MS = 720;
+
+    function animateSplash(now) {
+      const p = Math.min(1, (now - splashStart) / SPLASH_MS);
+      splashBar.style.width = `${Math.round(p * 100)}%`;
+      if (p < 1) requestAnimationFrame(animateSplash);
+      else showScreen('screen-home');
+    }
+    requestAnimationFrame(animateSplash);
+  })();
+  </script>
+</body>
+</html>

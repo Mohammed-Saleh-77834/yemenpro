@@ -1,0 +1,9 @@
+{
+  "appId": "com.yemenpro.game",
+  "appName": "اليمنpro",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0F1426",
+    "allowMixedContent": false
+  }
+}
